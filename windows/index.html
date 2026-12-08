@@ -412,6 +412,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
+const APP_VERSION="1.6", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
@@ -1349,6 +1350,57 @@ function gSentence(g,i){
   round();
 }
 
+/* ============ О ПРИЛОЖЕНИИ И ОБНОВЛЕНИЕ (GitHub Releases) ============ */
+function openLink(url){
+  if(!url.startsWith("https://github.com/"+REPO+"/")) return;
+  if(window.AndroidApp&&AndroidApp.openUrl) AndroidApp.openUrl(url);
+  else if(APP) fetch("/api/openurl",{method:"POST",headers:{"X-EK":"1"},body:JSON.stringify({url})});
+  else window.open(url,"_blank");
+}
+const verParts=v=>String(v).replace(/^v/i,"").split(".").map(n=>parseInt(n,10)||0);
+const isNewer=(a,b)=>{const x=verParts(a),y=verParts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0;}return false;};
+async function checkUpdate(){
+  const m=document.getElementById("updMsg"), btn=document.getElementById("updBtn"); if(!m) return;
+  const say=(t,html)=>{ if(document.getElementById("updMsg")) document.getElementById("updMsg")[html?"innerHTML":"textContent"]=t; };
+  btn.disabled=true; say("Проверяю…");
+  try{
+    const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:"application/vnd.github+json"},signal:ctl.signal}); clearTimeout(to);
+    if(r.status===404) throw new Error("Релизов не найдено (репозиторий должен быть публичным и иметь релиз).");
+    if(!r.ok) throw new Error("GitHub ответил: "+r.status);
+    const j=await r.json(), tag=j.tag_name||"";
+    if(!isNewer(tag,APP_VERSION)){ say(`Установлена последняя версия (${APP_VERSION}) ✔`); btn.disabled=false; return; }
+    const wantApk=!!(window.AndroidApp&&AndroidApp.openUrl);
+    const asset=(j.assets||[]).find(a=>wantApk?/\.apk$/i.test(a.name):/\.zip$/i.test(a.name));
+    const url=asset?asset.browser_download_url:j.html_url;
+    say(`Доступна версия <b>${String(tag).replace(/[<>&]/g,"")}</b> (у вас ${APP_VERSION}). <button class="btn green" id="updGo" style="margin-top:8px">⬇️ Скачать ${wantApk?"и установить":"обновление"}</button><br>${wantApk?"После скачивания откройте файл и подтвердите установку поверх текущего приложения.":"Скачайте архив, распакуйте и запустите новый EnglishKids.exe."}`,true);
+    document.getElementById("updGo").onclick=()=>openLink(url);
+  }catch(e){
+    say("Не удалось проверить обновление: "+(e&&e.name==="AbortError"?"нет ответа от GitHub":(e&&e.message&&e.message!=="Failed to fetch"?e.message:"нет интернета или доступа к GitHub")));
+  }
+  btn.disabled=false;
+}
+function aboutScreen(){
+  curScreen="about";
+  $app.innerHTML=`${header("ℹ️ О приложении")}
+  <div class="hero"><div class="logo">🦉</div><h2>English Kids</h2><p>Версия ${APP_VERSION}</p></div>
+  <div class="panel setp">
+    <p>Программа для изучения английского языка для 2–4 классов: слова по темам, 6 игр, прописи (буквы, цифры, слова) и озвучка без интернета.</p>
+    <ul class="help">
+      <li>Английский голос: Kokoro (лицензия Apache-2.0).</li>
+      <li>Русский голос: Supertonic 3 (лицензия OpenRAIL-M).</li>
+      <li>Прогресс хранится только на этом устройстве.</li>
+    </ul>
+  </div>
+  <div class="panel setp">
+    <h4>Исходный код и обновления</h4>
+    <div class="dots" style="text-align:left">github.com/${REPO}</div>
+    <button class="btn block" id="repoBtn" style="margin-top:8px">🌐 Открыть страницу проекта</button>
+  </div>`;
+  bindBack();
+  document.getElementById("repoBtn").onclick=()=>openLink(`https://github.com/${REPO}/`);
+}
+
 /* ============ НАСТРОЙКИ ОЗВУЧКИ ============ */
 function settings(){
   curScreen="settings";
@@ -1394,6 +1446,12 @@ function settings(){
     <label class="chk"><input type="checkbox" id="sfxOn" ${store.sfx?"checked":""}> Звуковые эффекты в играх</label>
   </div>
   <div class="panel setp">
+    <h4>ℹ️ Приложение</h4>
+    <div class="row"><button class="btn" id="aboutBtn">ℹ️ О приложении</button>
+    <button class="btn orange" id="updBtn">⬇️ Проверить обновление</button></div>
+    <div class="dots" id="updMsg">Версия ${APP_VERSION}</div>
+  </div>
+  <div class="panel setp">
     <h4>Нужны другие голоса?</h4>
     <div class="dots" style="text-align:left;margin:0 0 8px">Найдено голосов: английских — ${en.length}, русских — ${ru.length}${missing.length?`. <b style="color:var(--red)">Нет ${missing.join(" и ")} голоса.</b>`:""}</div>
     <ul class="help">
@@ -1409,6 +1467,8 @@ function settings(){
   const q=id=>document.getElementById(id);
   if(q("enV")) q("enV").onchange=e=>{store.enVoice=e.target.value;save();};
   if(q("ruV")) q("ruV").onchange=e=>{store.ruVoice=e.target.value;save();};
+  q("aboutBtn").onclick=()=>go(aboutScreen);
+  q("updBtn").onclick=checkUpdate;
   q("enT").onclick=()=>speak("Hello! Let's learn English together!",{noClip:true});
   q("ruT").onclick=()=>speak("Привет! Давай вместе учить английский!",{lang:"ru",noClip:true});
   q("rate").oninput=e=>{store.rate=parseFloat(e.target.value);q("rv").textContent=store.rate.toFixed(2);save();};

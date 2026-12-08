@@ -84,6 +84,18 @@ func (a *app) handler() http.Handler {
 			h(w, r)
 		})
 	}
+	api("POST /api/openurl", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			URL string `json:"url"`
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil || !strings.HasPrefix(in.URL, "https://github.com/borizzzru-dot/english-kids-app/") {
+			http.Error(w, "bad url", http.StatusBadRequest)
+			return
+		}
+		if err := openURL(in.URL); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
 	api("GET /api/hello", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "EnglishKids") })
 	api("POST /api/ping", func(w http.ResponseWriter, r *http.Request) { a.alive(idleLimit) })
 	api("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
