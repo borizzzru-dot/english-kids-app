@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private final Map<String, byte[]> enClips = new HashMap<String, byte[]>();
     private final Map<String, byte[]> ruClips = new HashMap<String, byte[]>();
     private boolean builtinLoaded;
+    private final Map<String, Map<String, byte[]>> piperClips = new HashMap<String, Map<String, byte[]>>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -86,7 +87,7 @@ public class MainActivity extends Activity {
                 if ("/api/clip".equals(u.getPath())) {
                     String t = u.getQueryParameter("t");
                     if (t != null) {
-                        WebResourceResponse r = clip(Packs.norm(t), "1".equals(u.getQueryParameter("builtin")), "1".equals(u.getQueryParameter("ru")));
+                        WebResourceResponse r = clip(Packs.norm(t), "1".equals(u.getQueryParameter("builtin")), "1".equals(u.getQueryParameter("ru")), u.getQueryParameter("rv"));
                         if (r != null) return r;
                     }
                 }
@@ -97,7 +98,7 @@ public class MainActivity extends Activity {
         return reply(404, "text/plain", new byte[0]);
     }
 
-    private synchronized WebResourceResponse clip(String key, boolean en, boolean ru) throws Exception {
+    private synchronized WebResourceResponse clip(String key, boolean en, boolean ru, String rv) throws Exception {
         for (Pack p : packs) {
             String name = p.clips.get(key);
             if (name == null) continue;
@@ -111,7 +112,17 @@ public class MainActivity extends Activity {
             loadBuiltin("voice-ru.zip", ruClips);
             builtinLoaded = true;
         }
-        byte[] data = ru ? ruClips.get(key) : null;
+        byte[] data = null;
+        if (ru && rv != null && rv.matches("[a-z]{3,10}")) {
+            Map<String, byte[]> m = piperClips.get(rv);
+            if (m == null) {
+                m = new HashMap<String, byte[]>();
+                try { loadBuiltin("voice-ru-" + rv + ".zip", m); } catch (Exception e) { m = new HashMap<String, byte[]>(); }
+                piperClips.put(rv, m);
+            }
+            data = m.get(key);
+        }
+        if (data == null && ru) data = ruClips.get(key);
         if (data == null && en) data = enClips.get(key);
         return data == null ? null : reply(200, "audio/mpeg", data);
     }
