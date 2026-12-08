@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -95,6 +96,23 @@ func (a *app) handler() http.Handler {
 		if err := openURL(in.URL); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
+	})
+	api("POST /api/update/download", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			URL string `json:"url"`
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil || !strings.HasPrefix(in.URL, "https://github.com/borizzzru-dot/english-kids-app/releases/download/") {
+			http.Error(w, "bad url", http.StatusBadRequest)
+			return
+		}
+		path, err := downloadUpdate(in.URL)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		showInFolder(path)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"path": path})
 	})
 	api("GET /api/hello", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "EnglishKids") })
 	api("POST /api/ping", func(w http.ResponseWriter, r *http.Request) { a.alive(idleLimit) })
@@ -279,4 +297,41 @@ func main() {
 	if err := http.Serve(ln, a.handler()); err != nil {
 		fatal(err.Error())
 	}
+}
+
+// downloadUpdate скачивает архив релиза в папку «Загрузки» и возвращает путь к файлу
+func downloadUpdate(url string) (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(home, "Downloads")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Get(url)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("GitHub ответил: %s", resp.Status)
+	}
+	dst := filepath.Join(dir, "EnglishKids-update.zip")
+	tmp := dst + ".part"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return "", err
+	}
+	n, err := io.Copy(f, io.LimitReader(resp.Body, 300<<20))
+	f.Close()
+	if err != nil || n == 0 {
+		os.Remove(tmp)
+		return "", fmt.Errorf("загрузка не удалась")
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		return "", err
+	}
+	return dst, nil
 }

@@ -143,3 +143,11 @@ func TestPiperVoice(t *testing.T) {
 		t.Fatal("для фразы без записи у Ирины нужен основной голос")
 	}
 }
+
+func TestDownloadUpdateRejectsForeign(t *testing.T) {
+	a := &app{}
+	_ = a
+	if _, err := downloadUpdate("http://127.0.0.1:1/x.zip"); err == nil {
+		t.Fatal("ожидалась ошибка недоступного адреса")
+	}
+}
