@@ -29,6 +29,8 @@ func openURL(u string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 }
 
+func showInFolder(path string) { exec.Command("explorer", "/select,"+path).Start() }
+
 func openVoiceSettings() error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", "ms-settings:speech").Start()
 }

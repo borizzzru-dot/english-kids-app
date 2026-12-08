@@ -1,7 +1,11 @@
 package app.englishkids;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -19,6 +23,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
+    private long updateId = -1;
+    private BroadcastReceiver updRx;
+    private static final String REPO_URL = "https://github.com/borizzzru-dot/english-kids-app/";
 
     private static final class Pack {
         String id, name;
@@ -60,6 +67,51 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private void updMsg(String m) { js("window.__upd&&__upd(" + JSONObject.quote(m) + ")"); }
+
+    // скачивание обновления системным загрузчиком и запуск установки
+    private void startUpdate(String url) {
+        try {
+            File dir = getExternalFilesDir(null);
+            File[] old = dir == null ? null : dir.listFiles();
+            if (old != null) for (File f : old) if (f.getName().startsWith("update-")) f.delete();
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url));
+            rq.setTitle("English Kids — обновление");
+            rq.setDescription("Загрузка новой версии");
+            rq.setMimeType("application/vnd.android.package-archive");
+            rq.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            rq.setDestinationInExternalFilesDir(this, null, "update-" + System.currentTimeMillis() + ".apk");
+            updateId = dm.enqueue(rq);
+            if (updRx == null) {
+                updRx = new BroadcastReceiver() {
+                    @Override public void onReceive(Context c, Intent i) {
+                        if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) == updateId) installUpdate();
+                    }
+                };
+                registerReceiver(updRx, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+            }
+            updMsg("Скачиваю обновление… Ход загрузки виден в уведомлениях. Когда файл скачается, появится запрос на установку.");
+        } catch (Exception e) {
+            updMsg("fail");
+        }
+    }
+
+    private void installUpdate() {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri u = dm.getUriForDownloadedFile(updateId);
+            if (u == null) { updMsg("fail"); return; }
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(u, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            updMsg("Обновление скачано. Подтвердите установку в открывшемся окне. Если Android попросит разрешение «Установка неизвестных приложений», включите его для English Kids и повторите.");
+        } catch (Exception e) {
+            updMsg("fail");
+        }
     }
 
     private void js(final String code) {
@@ -198,6 +250,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void downloadUpdate(final String url) {
+            if (url == null || !url.startsWith(REPO_URL)) return;
+            runOnUiThread(new Runnable() { public void run() { startUpdate(url); } });
+        }
+
+        @JavascriptInterface
         public void openUrl(final String url) {
             if (url == null || !url.startsWith("https://github.com/borizzzru-dot/english-kids-app/")) return;
             runOnUiThread(new Runnable() {
@@ -306,6 +364,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (updRx != null) { try { unregisterReceiver(updRx); } catch (Exception e) { /* уже снят */ } }
         super.onDestroy();
     }
 }
