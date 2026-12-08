@@ -1,0 +1,61 @@
+/* ===== Стиль «жидкое стекло» ===== */
+:root{--ga:.2;--ink:#1c1d3a;--muted:#4d5075;
+  --edge:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(255,255,255,.45),inset 0 0 12px rgba(255,255,255,.22);
+  --drop:0 10px 28px rgba(45,40,120,.16);--shadow:var(--edge),var(--drop);
+  --glass:rgba(255,255,255,var(--ga));--blur:blur(26px) saturate(200%)}
+html{background:#dfe3ff}
+html,body{font-family:system-ui,Roboto,sans-serif}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 22% 24%,#8fb4ff 0,transparent 32%),radial-gradient(circle at 80% 20%,#ffa8d8 0,transparent 30%),
+   radial-gradient(circle at 70% 68%,#8cf0d2 0,transparent 32%),radial-gradient(circle at 25% 78%,#ffd58a 0,transparent 30%),
+   radial-gradient(circle at 50% 48%,#c4a9ff 0,transparent 36%),#e6e9ff;
+  animation:flow 22s ease-in-out infinite alternate}
+@keyframes flow{to{transform:translate(5%,-4%) scale(1.12) rotate(8deg)}}
+#app{padding:0 14px 32px}
+header.top{top:8px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:1px solid rgba(255,255,255,.7);box-shadow:var(--shadow);border-radius:999px;padding:7px;margin:8px 0 12px}
+header.top h1{font-size:17px;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.back,.stars-total{background:rgba(255,255,255,.3);border-radius:999px;box-shadow:var(--edge);flex:none}
+.topic,.wrow,.card,.btn,.opt,.dcard,.bcell,.hwbtn,.track,.note,#app>.panel{border:1px solid rgba(255,255,255,.72);box-shadow:var(--shadow)}
+.topic,.wrow,.card,.btn,.opt,.dcard,.bcell,.hwbtn,.track,#app>.panel{background:var(--glass)}
+.topic,.card,#app>.panel,.track{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.topic,.wrow,.dcard,.bcell,.hwbtn,.opt{border-radius:24px}
+.card{border-radius:34px}
+.panel{border-radius:24px;background:rgba(255,255,255,.14);box-shadow:var(--edge)}
+.btn,.wtile,.syl,.chip{border-radius:999px}
+.btn:active,.opt:active,.topic:active,.bcell:active,.hwbtn:active,.wtile:active,.key:active,.tile:active{transform:scale(.95)}
+.btn,.opt,.topic,.grade,.gcard,.bcell,.hwbtn,.wtile,.key,.tile{transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.btn.primary{background:linear-gradient(180deg,rgba(125,140,255,.92),rgba(74,88,230,.88))}
+.btn.green{background:linear-gradient(180deg,rgba(84,214,154,.94),rgba(30,166,106,.9))}
+.btn.orange{background:linear-gradient(180deg,rgba(255,184,92,.95),rgba(240,134,40,.92))}
+.grade,.gcard,.topic.mix{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.6);box-shadow:var(--edge),var(--drop)}
+.grade{border-radius:32px}.gcard{border-radius:28px}
+.grade:active,.gcard:active{transform:scale(.96);box-shadow:var(--edge),var(--drop)}
+.grade::before,.gcard::before{content:"";position:absolute;left:6%;right:6%;top:3px;height:42%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.04))}
+.g2{background:linear-gradient(135deg,rgba(76,92,245,.68),rgba(124,140,255,.5))}
+.g3{background:linear-gradient(135deg,rgba(22,170,108,.68),rgba(80,214,156,.5))}
+.g4{background:linear-gradient(135deg,rgba(246,136,32,.7),rgba(255,120,90,.52))}
+.ghw{background:linear-gradient(135deg,rgba(210,40,100,.68),rgba(255,120,180,.5))}
+.gcard{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.topic.mix{background:linear-gradient(135deg,rgba(255,216,107,.78),rgba(255,167,71,.68))}
+.lt,.syl,.chip,.key,.tile,.wtile{background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.8);box-shadow:var(--edge),0 3px 8px rgba(45,40,120,.12)}
+.lt.v{background:rgba(255,205,214,.8)}.lt.on,.syl.on,.tile,.wtile{background:rgba(255,206,70,.88)}
+.wtile.in,.key.ok{background:rgba(74,88,230,.9)}.key.ok{background:rgba(34,176,112,.92)}.key.bad{background:rgba(240,70,90,.9)}
+.opt.ok{background:rgba(34,176,112,.92)}.opt.bad{background:rgba(240,70,90,.9)}
+.bcell.stamp,.mcard.done .back{background:rgba(190,248,218,.85)}.bcell.win{background:rgba(255,206,70,.9)}
+.mcard .face{border:1px solid rgba(255,255,255,.75);border-radius:20px;box-shadow:var(--edge),var(--drop)}
+.mcard .front{background:linear-gradient(145deg,rgba(91,108,255,.86),rgba(160,92,255,.78))}
+.mcard .back{background:rgba(255,255,255,.86)}
+.sline{background:rgba(255,255,255,.22);border-radius:24px}
+.sky{border:1px solid rgba(255,255,255,.7)}
+.progress{background:rgba(255,255,255,.3);box-shadow:inset 0 1px 3px rgba(45,40,120,.18)}
+.canvwrap{background:rgba(255,255,255,.8);border-radius:28px;box-shadow:var(--shadow)}
+.setp select,.rng input,.chk input{accent-color:#4a58e6}
+.setp select{background:rgba(255,255,255,.4);border-color:rgba(255,255,255,.9);border-radius:16px}
+.chk .btn{flex:none}
+@media (max-width:480px){.balloon{width:68px;height:90px;font-size:12px}.card .big{font-size:80px}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+.wrongbar{border:1px solid rgba(255,255,255,.8);box-shadow:var(--edge)}
+.bottombar .btn{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.8)}
