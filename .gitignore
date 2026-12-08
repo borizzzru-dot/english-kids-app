@@ -1,0 +1,8 @@
+*.keystore
+signing.pass
+*.jks
+build/
+tools/
+*.apk
+*.exe
+*.png
