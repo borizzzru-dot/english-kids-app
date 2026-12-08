@@ -93,25 +93,20 @@ public class MainActivity extends Activity {
                 };
                 registerReceiver(updRx, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
             }
-            updMsg("Скачиваю обновление… Ход загрузки виден в уведомлениях. Когда файл скачается, появится запрос на установку.");
+            updMsg("Скачиваю обновление… Ход загрузки виден в уведомлениях. Когда файл скачается, откроется список загрузок — нажмите на файл, чтобы установить.");
         } catch (Exception e) {
             updMsg("fail");
         }
     }
 
+    // без права установки пакетов: показываем скачанный файл в «Загрузках», установку подтверждает система
     private void installUpdate() {
         try {
-            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-            Uri u = dm.getUriForDownloadedFile(updateId);
-            if (u == null) { updMsg("fail"); return; }
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(u, "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent i = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            updMsg("Обновление скачано. Подтвердите установку в открывшемся окне. Если Android попросит разрешение «Установка неизвестных приложений», включите его для English Kids и повторите.");
-        } catch (Exception e) {
-            updMsg("fail");
-        }
+        } catch (Exception e) { /* уведомление о загрузке тоже открывает файл */ }
+        updMsg("Обновление скачано. Нажмите на файл EnglishKids.apk в открывшемся списке загрузок (или на уведомление о загрузке) и подтвердите установку.");
     }
 
     private void js(final String code) {
