@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse serve(Uri u) {
+        if (!HOST.equals(u.getHost())) return null; // внешние адреса (GitHub для обновления) идут как есть
         try {
             if (HOST.equals(u.getHost())) {
                 if ("/index.html".equals(u.getPath())) {
@@ -183,6 +184,17 @@ public class MainActivity extends Activity {
             }
             tts.setSpeechRate(rate);
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id);
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || !url.startsWith("https://github.com/borizzzru-dot/english-kids-app/")) return;
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                    catch (Exception e) { /* нет браузера */ }
+                }
+            });
         }
 
         @JavascriptInterface
