@@ -27,11 +27,6 @@ var builtinZip []byte
 //go:embed voice-ru.zip
 var russianZip []byte // нейросетевой русский голос (Supertonic)
 
-// дополнительный русский голос Piper (Ирина); фразы, которые ей не удались, берутся из основного голоса
-//
-//go:embed voice-ru-irina.zip
-var piperIrina []byte
-
 const (
 	maxPack = 200 << 20
 	maxClip = 5 << 20
@@ -55,7 +50,6 @@ type library struct {
 	mu      sync.Mutex
 	builtin pack
 	russian pack
-	piper   map[string]pack
 	user    []pack // новые первыми
 }
 
@@ -140,10 +134,6 @@ func newLibrary(dir string) *library {
 	l := &library{}
 	l.builtin, _ = parsePack(builtinZip)
 	l.russian, _ = parsePack(russianZip)
-	l.piper = map[string]pack{}
-	for id, z := range map[string][]byte{"irina": piperIrina} {
-		l.piper[id], _ = parsePack(z)
-	}
 	metas, _ := filepath.Glob(filepath.Join(dir, "packs", "*.json"))
 	sort.Sort(sort.Reverse(sort.StringSlice(metas)))
 	for _, m := range metas {
@@ -167,7 +157,7 @@ func newLibrary(dir string) *library {
 	return l
 }
 
-func (l *library) find(key string, builtin, russian bool, voice string) *zip.File {
+func (l *library) find(key string, builtin, russian bool) *zip.File {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, p := range l.user {
@@ -175,13 +165,8 @@ func (l *library) find(key string, builtin, russian bool, voice string) *zip.Fil
 			return f
 		}
 	}
-	if russian {
-		if f := l.piper[voice].clips[key]; f != nil {
-			return f
-		}
-		if f := l.russian.clips[key]; f != nil {
-			return f
-		}
+	if f := l.russian.clips[key]; russian && f != nil {
+		return f
 	}
 	if builtin {
 		return l.builtin.clips[key]
@@ -191,7 +176,7 @@ func (l *library) find(key string, builtin, russian bool, voice string) *zip.Fil
 
 func (a *app) clip(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f := a.lib.find(norm(q.Get("t")), q.Get("builtin") == "1", q.Get("ru") == "1", q.Get("rv"))
+	f := a.lib.find(norm(q.Get("t")), q.Get("builtin") == "1", q.Get("ru") == "1")
 	if f == nil {
 		w.WriteHeader(http.StatusNoContent)
 		return

@@ -129,21 +129,6 @@ func TestPacks(t *testing.T) {
 	}
 }
 
-func TestPiperVoice(t *testing.T) {
-	l := newLibrary(t.TempDir())
-	if len(l.piper["irina"].clips) < 300 {
-		t.Fatalf("в пакете Ирины мало записей: %d", len(l.piper["irina"].clips))
-	}
-	a := l.find(norm("кошка"), false, true, "irina")
-	b := l.find(norm("кошка"), false, true, "")
-	if a == nil || b == nil || a == b {
-		t.Fatal("голос Ирины и основной голос должны быть разными записями")
-	}
-	if l.find(norm("парта"), false, true, "irina") != l.find(norm("парта"), false, true, "") {
-		t.Fatal("для фразы без записи у Ирины нужен основной голос")
-	}
-}
-
 func TestDownloadUpdateRejectsForeign(t *testing.T) {
 	a := &app{}
 	_ = a
