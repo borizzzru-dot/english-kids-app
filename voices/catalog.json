@@ -1,0 +1,22 @@
+{
+ "voices": [
+  {
+   "id": "f1",
+   "name": "Женский голос А",
+   "note": "Supertonic, мягкий женский",
+   "file": "ru-f1.zip",
+   "size": 4531118,
+   "sha256": "848be7a95b79a45f080aa3ac357a2939c8c7fefb54875c56512f6f5a9b04c435",
+   "license": "OpenRAIL-M (Supertonic)"
+  },
+  {
+   "id": "m1",
+   "name": "Мужской голос А",
+   "note": "Supertonic, мужской",
+   "file": "ru-m1.zip",
+   "size": 4506507,
+   "sha256": "d27c24da520b1f784ee7099ee6b2cf9cfe07ea1252199dfcd8bb517b4255cd6a",
+   "license": "OpenRAIL-M (Supertonic)"
+  }
+ ]
+}

@@ -4,7 +4,9 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -33,6 +35,7 @@ const (
 )
 
 var audioTypes = map[string]string{".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4"}
+var voiceID = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 var packID = regexp.MustCompile(`^[0-9]+$`)
 
 type packInfo struct {
@@ -50,7 +53,8 @@ type library struct {
 	mu      sync.Mutex
 	builtin pack
 	russian pack
-	user    []pack // новые первыми
+	user    []pack          // новые первыми
+	voices  map[string]pack // скачанные русские голоса по id
 }
 
 // norm должна совпадать с тем, как составлены ключи в pack.json
@@ -131,7 +135,7 @@ func parsePack(data []byte) (pack, error) {
 }
 
 func newLibrary(dir string) *library {
-	l := &library{}
+	l := &library{voices: map[string]pack{}}
 	l.builtin, _ = parsePack(builtinZip)
 	l.russian, _ = parsePack(russianZip)
 	metas, _ := filepath.Glob(filepath.Join(dir, "packs", "*.json"))
@@ -154,12 +158,27 @@ func newLibrary(dir string) *library {
 		p.ID, p.Name = id, info.Name
 		l.user = append(l.user, p)
 	}
+	vs, _ := filepath.Glob(filepath.Join(dir, "voices", "*.zip"))
+	for _, v := range vs {
+		id := strings.TrimSuffix(filepath.Base(v), ".zip")
+		if data, err := os.ReadFile(v); err == nil && voiceID.MatchString(id) {
+			if p, err := parsePack(data); err == nil {
+				p.ID = id
+				l.voices[id] = p
+			}
+		}
+	}
 	return l
 }
 
-func (l *library) find(key string, builtin, russian bool) *zip.File {
+func (l *library) find(key string, builtin, russian bool, voice string) *zip.File {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if v, ok := l.voices[voice]; ok && russian {
+		if f := v.clips[key]; f != nil {
+			return f
+		}
+	}
 	for _, p := range l.user {
 		if f := p.clips[key]; f != nil {
 			return f
@@ -176,7 +195,7 @@ func (l *library) find(key string, builtin, russian bool) *zip.File {
 
 func (a *app) clip(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f := a.lib.find(norm(q.Get("t")), q.Get("builtin") == "1", q.Get("ru") == "1")
+	f := a.lib.find(norm(q.Get("t")), q.Get("builtin") == "1", q.Get("ru") == "1", q.Get("rv"))
 	if f == nil {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -251,4 +270,69 @@ func (a *app) deletePack(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Error(w, "пакет не найден", http.StatusNotFound)
+}
+
+var voiceBase = "https://raw.githubusercontent.com/borizzzru-dot/english-kids-app/"
+
+func (a *app) listVoices(w http.ResponseWriter, r *http.Request) {
+	a.lib.mu.Lock()
+	defer a.lib.mu.Unlock()
+	ids := []string{}
+	for id := range a.lib.voices {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(ids)
+}
+
+// installVoice скачивает голос из репозитория проекта и проверяет контрольную сумму
+func (a *app) installVoice(w http.ResponseWriter, r *http.Request) {
+	var in struct{ ID, URL, SHA string }
+	if json.NewDecoder(r.Body).Decode(&in) != nil || !voiceID.MatchString(in.ID) ||
+		!strings.HasPrefix(in.URL, voiceBase) || len(in.SHA) != 64 {
+		http.Error(w, "неверный запрос", http.StatusBadRequest)
+		return
+	}
+	resp, err := (&http.Client{Timeout: 5 * time.Minute}).Get(in.URL)
+	if err != nil {
+		http.Error(w, "нет связи с GitHub", http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxPack))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		http.Error(w, "не удалось скачать голос", http.StatusBadGateway)
+		return
+	}
+	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != strings.ToLower(in.SHA) {
+		http.Error(w, "файл голоса повреждён", http.StatusBadGateway)
+		return
+	}
+	p, err := parsePack(data)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	p.ID = in.ID
+	dir := filepath.Join(a.dir, "voices")
+	if os.MkdirAll(dir, 0o700) != nil || writeFile(filepath.Join(dir, in.ID+".zip"), data) != nil {
+		http.Error(w, "не удалось сохранить голос", http.StatusInternalServerError)
+		return
+	}
+	a.lib.mu.Lock()
+	a.lib.voices[in.ID] = p
+	a.lib.mu.Unlock()
+}
+
+func (a *app) deleteVoice(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if !voiceID.MatchString(id) {
+		http.Error(w, "неверный голос", http.StatusBadRequest)
+		return
+	}
+	os.Remove(filepath.Join(a.dir, "voices", id+".zip"))
+	a.lib.mu.Lock()
+	delete(a.lib.voices, id)
+	a.lib.mu.Unlock()
 }

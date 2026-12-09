@@ -33,6 +33,8 @@ public class MainActivity extends Activity {
         Map<String, String> clips;
     }
 
+    private final Map<String, Pack> voices = new HashMap<String, Pack>(); // скачанные русские голоса
+    private static final String VOICE_BASE = "https://raw.githubusercontent.com/borizzzru-dot/english-kids-app/";
     private final List<Pack> packs = new ArrayList<Pack>(); // новые первыми
     private final Map<String, byte[]> enClips = new HashMap<String, byte[]>();
     private final Map<String, byte[]> ruClips = new HashMap<String, byte[]>();
@@ -42,6 +44,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         loadUserPacks();
+        loadVoices();
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             public void onInit(int status) {
                 if (status != TextToSpeech.SUCCESS) return;
@@ -133,7 +136,7 @@ public class MainActivity extends Activity {
                 if ("/api/clip".equals(u.getPath())) {
                     String t = u.getQueryParameter("t");
                     if (t != null) {
-                        WebResourceResponse r = clip(Packs.norm(t), "1".equals(u.getQueryParameter("builtin")), "1".equals(u.getQueryParameter("ru")));
+                        WebResourceResponse r = clip(Packs.norm(t), "1".equals(u.getQueryParameter("builtin")), "1".equals(u.getQueryParameter("ru")), u.getQueryParameter("rv"));
                         if (r != null) return r;
                     }
                 }
@@ -144,7 +147,14 @@ public class MainActivity extends Activity {
         return reply(404, "text/plain", new byte[0]);
     }
 
-    private synchronized WebResourceResponse clip(String key, boolean en, boolean ru) throws Exception {
+    private synchronized WebResourceResponse clip(String key, boolean en, boolean ru, String voice) throws Exception {
+        Pack vp = ru && voice != null ? voices.get(voice) : null;
+        if (vp != null && vp.clips.get(key) != null) {
+            try (ZipFile z = new ZipFile(vp.file)) {
+                ZipEntry e = z.getEntry(vp.clips.get(key));
+                if (e != null) return reply(200, Packs.mime(vp.clips.get(key)), Packs.readAll(z.getInputStream(e), Packs.MAX_CLIP));
+            }
+        }
         for (Pack p : packs) {
             String name = p.clips.get(key);
             if (name == null) continue;
@@ -171,6 +181,62 @@ public class MainActivity extends Activity {
             String phrase = it.next();
             byte[] data = files.get(phrases.getString(phrase));
             if (data != null) out.put(Packs.norm(phrase), data);
+        }
+    }
+
+    private File voiceDir() {
+        File d = new File(getFilesDir(), "voices");
+        d.mkdirs();
+        return d;
+    }
+
+    private void loadVoices() {
+        File[] fs = voiceDir().listFiles();
+        if (fs == null) return;
+        for (File f : fs) {
+            String n = f.getName();
+            if (!n.endsWith(".zip")) continue;
+            String id = n.substring(0, n.length() - 4);
+            try { Pack p = readPack(f, id); p.id = id; voices.put(id, p); } catch (Exception e) { f.delete(); }
+        }
+    }
+
+    private void voiceDone(String id, String msg) {
+        js("window.__voice&&__voice(" + JSONObject.quote(id) + "," + JSONObject.quote(msg) + ")");
+    }
+
+    private void installVoice(String id, String url, String sha) {
+        File tmp = new File(voiceDir(), id + ".part");
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            if (c.getResponseCode() != 200) throw new IOException("http " + c.getResponseCode());
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            long total = 0;
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > (200L << 20)) throw new IOException("big");
+                    md.update(buf, 0, n);
+                    out.write(buf, 0, n);
+                }
+            }
+            StringBuilder h = new StringBuilder();
+            for (byte b : md.digest()) h.append(String.format("%02x", b & 0xff));
+            if (!h.toString().equalsIgnoreCase(sha)) { tmp.delete(); voiceDone(id, "Файл голоса повреждён"); return; }
+            File dst = new File(voiceDir(), id + ".zip");
+            dst.delete();
+            if (!tmp.renameTo(dst)) throw new IOException("rename");
+            Pack p = readPack(dst, id);
+            p.id = id;
+            synchronized (this) { voices.put(id, p); }
+            voiceDone(id, "ok");
+        } catch (Exception e) {
+            tmp.delete();
+            voiceDone(id, "Не удалось скачать голос. Проверьте интернет.");
         }
     }
 
@@ -248,6 +314,26 @@ public class MainActivity extends Activity {
                     catch (Exception e) { /* нет браузера */ }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void installVoice(final String id, final String url, final String sha) {
+            if (id == null || !id.matches("[a-z0-9-]{1,40}") || url == null || !url.startsWith(VOICE_BASE) || sha == null || sha.length() != 64) return;
+            new Thread(new Runnable() { public void run() { MainActivity.this.installVoice(id, url, sha); } }).start();
+        }
+
+        @JavascriptInterface
+        public String listVoices() {
+            synchronized (MainActivity.this) { return new JSONArray(voices.keySet()).toString(); }
+        }
+
+        @JavascriptInterface
+        public void deleteVoice(String id) {
+            if (id == null || !id.matches("[a-z0-9-]{1,40}")) return;
+            synchronized (MainActivity.this) {
+                Pack p = voices.remove(id);
+                if (p != null) p.file.delete();
+            }
         }
 
         @JavascriptInterface
