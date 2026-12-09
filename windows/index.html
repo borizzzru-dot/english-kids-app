@@ -175,7 +175,7 @@ header.top h1{font-size:20px;margin:0;flex:1}
 .keys.dock,.tiles.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.7)}
 .keys.dock{display:flex;flex-direction:column;gap:6px}.krow{display:flex;gap:5px;justify-content:center}
 .keys.dock .key{flex:1 1 0;min-width:0;width:auto;height:clamp(44px,7.5vh,56px);padding:0}
-.tiles.dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:6px}
+.tiles.dock{bottom:20vh;background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:6px}
 .tiles.dock .tile{width:auto;min-width:0;height:clamp(46px,8vh,58px);padding:0}
 body.noanim *:not(.sky):not(.sky *),body.noanim *:not(.sky):not(.sky *)::before,body.noanim *:not(.sky):not(.sky *)::after,body.noanim::before{animation:none!important}
 .key.ok{background:var(--green);color:#fff}.key.bad{background:var(--red);color:#fff}.key:disabled{opacity:.6}
@@ -418,7 +418,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.1", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.2", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
@@ -670,7 +670,7 @@ function home(){
 // панель с клавиатурой прижата к низу экрана на всю ширину; освобождаем под неё место
 function dockPad(id){
   const el=document.getElementById(id); if(!el) return;
-  const set=()=>{ $app.style.paddingBottom=(el.offsetHeight+16)+"px"; };
+  const set=()=>{ $app.style.paddingBottom=Math.max(0,innerHeight-el.getBoundingClientRect().top+16)+"px"; };
   set(); if(!dockPad.on){ dockPad.on=true; onLeave(()=>{ dockPad.on=false; $app.style.paddingBottom=""; }); }
 }
 function topics(g){

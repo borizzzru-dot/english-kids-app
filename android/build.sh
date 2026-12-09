@@ -11,7 +11,7 @@ javac -nowarn --release 8 -encoding utf-8 -cp build/stubs -d build/classes src/a
 java -cp 'tools/dex-tools-v2.4/lib/*' com.android.dx.command.Main --dex --min-sdk-version=26 --output=build/classes.dex build/classes.jar
 tools/aapt2 compile --dir res -o build/res.zip
 tools/aapt2 link -o build/unsigned.apk -I tools/android-framework.jar --manifest AndroidManifest.xml \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 13 --version-name 1.9.1 -A build/assets -0 zip build/res.zip
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 14 --version-name 1.9.2 -A build/assets -0 zip build/res.zip
 python3 -c "import zipfile; zipfile.ZipFile('build/unsigned.apk','a',zipfile.ZIP_DEFLATED).write('build/classes.dex','classes.dex')"
 java -jar tools/uber-apk-signer-1.3.0.jar -a build/unsigned.apk -o build/out --ks signing.keystore --ksAlias ek --ksPass "$(cat signing.pass)" --ksKeyPass "$(cat signing.pass)"
 cp build/out/*.apk EnglishKids.apk

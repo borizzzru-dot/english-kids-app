@@ -15,7 +15,12 @@
   const json=o=>new Response(typeof o==="string"?o:JSON.stringify(o),{status:200});
   window.fetch=(url,o={})=>{
     const u=String(url);
-    if(u.startsWith("/api/state")||u.startsWith("/api/ping")) return Promise.resolve(json("{}"));
+    if(u.startsWith("/api/state")){
+      if(o.method==="POST"){ try{ AndroidApp.saveState(String(o.body||"{}")); }catch(e){} return Promise.resolve(json("{}")); }
+      let st="{}"; try{ st=AndroidApp.loadState()||"{}"; }catch(e){}
+      return Promise.resolve(json(st));
+    }
+    if(u.startsWith("/api/ping")) return Promise.resolve(json("{}"));
     if(u.startsWith("/api/voices")){
       if(o.method==="DELETE") AndroidApp.deleteVoice(new URL(u,location.href).searchParams.get("id"));
       if(o.method==="POST"){

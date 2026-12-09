@@ -336,6 +336,24 @@ public class MainActivity extends Activity {
             }
         }
 
+        // настройки и прогресс хранятся ещё и в файле приложения: переживают обновление и очистку кэша WebView
+        @JavascriptInterface
+        public String loadState() {
+            try (InputStream in = new java.io.FileInputStream(new File(getFilesDir(), "state.json"))) {
+                return new String(Packs.readAll(in, 4 << 20), "UTF-8");
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void saveState(String json) {
+            if (json == null || json.length() > (4 << 20)) return;
+            try {
+                File tmp = new File(getFilesDir(), "state.json.part");
+                try (OutputStream out = new FileOutputStream(tmp)) { out.write(json.getBytes("UTF-8")); }
+                tmp.renameTo(new File(getFilesDir(), "state.json"));
+            } catch (Exception e) { /* не критично */ }
+        }
+
         @JavascriptInterface
         public void stop() { if (ttsReady) tts.stop(); }
 
