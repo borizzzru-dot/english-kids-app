@@ -22,6 +22,20 @@ header.top h1{font-size:20px;margin:0;flex:1}
 .hero h2{margin:4px 0;font-size:28px}
 .hero p{margin:0;color:var(--muted)}
 .grades{display:grid;gap:14px;margin-top:18px}
+.grade i{font-style:normal}
+/* телефон набок: главный экран в одну строку, без прокрутки */
+@media (orientation:landscape) and (max-height:560px){
+  .homewrap{display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);overflow:hidden}
+  .homewrap header.top{flex:none;padding-top:4px}
+  .homewrap .hero,.homewrap .bottomspace,.homewrap .note{display:none}
+  .homewrap .grades{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(10px,2.6vw,24px);margin:0;min-height:0}
+  .homewrap .grade{flex:0 0 auto;width:clamp(84px,19vw,150px);height:clamp(84px,19vw,150px);flex-direction:column;justify-content:center;gap:4px;padding:6px;text-align:center;border-radius:26px;font-size:clamp(11px,2.6vw,16px)}
+  .homewrap .grade .n{font-size:clamp(30px,8vw,56px);min-width:0}
+  .homewrap .grade .t i,.homewrap .grade small{display:none}
+  .homewrap .grade.ghw .t{font-size:clamp(10px,2.4vw,15px)}
+  .homewrap .bottombar{position:static;flex:none;margin:0 0 6px}
+  .homewrap .bottombar .btn{width:auto;min-width:200px;padding:10px 36px;font-size:clamp(14px,3.4vw,19px);text-transform:uppercase}
+}
 .grade{border:0;border-radius:24px;padding:18px 20px;display:flex;align-items:center;gap:16px;color:#fff;font:inherit;font-size:22px;font-weight:800;text-align:left;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.15)}
 .grade:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .grade .n{font-size:46px;line-height:1;min-width:64px;text-align:center}
@@ -418,7 +432,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.2", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.3", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
@@ -653,15 +667,15 @@ const starsFor=(ok,total)=>{const p=ok/total;return p>=.9?3:p>=.6?2:p>0?1:0;};
 function home(){
   curScreen="home"; stopSpeak(); runCleanups(); nav=[[home,[]]];
   $app.innerHTML=`
-  ${header("English Kids",false)}
+  <div class="homewrap">${header("English Kids",false)}
   <div class="hero"><div class="logo owl">🦉</div><h2>Привет! Hello!</h2><p>Выбери класс и учи английский</p></div>
   <div class="grades">
-    ${[2,3,4].map(g=>`<button class="grade g${g}" data-g="${g}"><span class="n">${g}</span><span>${g} класс<small>${DATA[g].length} тем · ${DATA[g].reduce((a,t)=>a+t.words.length,0)} слов · 6 игр</small></span></button>`).join("")}
-    <button class="grade ghw" id="hw"><span class="n">✍️</span><span>Прописи<small>буквы, цифры и слова: пиши пальцем или мышкой</small></span></button>
+    ${[2,3,4].map(g=>`<button class="grade g${g}" data-g="${g}"><span class="n">${g}</span><span class="t"><i>${g} </i>класс<small>${DATA[g].length} тем · ${DATA[g].reduce((a,t)=>a+t.words.length,0)} слов · 6 игр</small></span></button>`).join("")}
+    <button class="grade ghw" id="hw"><span class="n">✍️</span><span class="t">Прописи<small>буквы, цифры и слова: пиши пальцем или мышкой</small></span></button>
   </div>
   ${hasTTS?"":'<div class="note">⚠️ В этом браузере нет озвучки. Используйте Google Chrome или Microsoft Edge.</div>'}
   <div class="bottomspace"></div>
-  <div class="bottombar"><button class="btn" id="gear">⚙️ Настройки</button></div>`;
+  <div class="bottombar"><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
   document.getElementById("gear").onclick=()=>go(settings);
   document.getElementById("hw").onclick=()=>go(hwMenu);
   $app.querySelectorAll(".grade[data-g]").forEach(b=>b.onclick=()=>go(topics,+b.dataset.g));
