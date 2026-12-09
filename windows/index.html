@@ -172,6 +172,12 @@ header.top h1{font-size:20px;margin:0;flex:1}
 /* угадай слово */
 .keys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
 .key{width:42px;height:46px;border:0;border-radius:12px;background:#fff;box-shadow:var(--shadow);font:inherit;font-size:22px;font-weight:900;cursor:pointer;text-transform:uppercase}
+.keys.dock,.tiles.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.7)}
+.keys.dock{display:flex;flex-direction:column;gap:6px}.krow{display:flex;gap:5px;justify-content:center}
+.keys.dock .key{flex:1 1 0;min-width:0;width:auto;height:clamp(44px,7.5vh,56px);padding:0}
+.tiles.dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:6px}
+.tiles.dock .tile{width:auto;min-width:0;height:clamp(46px,8vh,58px);padding:0}
+body.noanim *:not(.sky):not(.sky *),body.noanim *:not(.sky):not(.sky *)::before,body.noanim *:not(.sky):not(.sky *)::after,body.noanim::before{animation:none!important}
 .key.ok{background:var(--green);color:#fff}.key.bad{background:var(--red);color:#fff}.key:disabled{opacity:.6}
 /* гонка */
 .track{background:#fff;border-radius:20px;padding:10px;box-shadow:var(--shadow);margin-top:8px}
@@ -216,7 +222,7 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 .wscr .hwhead{margin:0;gap:8px;flex:none;flex-wrap:nowrap}.wscr .hwhead .e{font-size:30px}.wscr .hwhead b{font-size:20px}.wscr .hwhead .sub{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wscr .canvwrap{flex:1 1 0;min-height:0;height:auto}
 .canvwrap .note{position:absolute;left:12px;right:12px;bottom:8px;margin:0;z-index:3;pointer-events:none;display:none}
-.wbtns{display:flex;gap:6px;flex:none}.wbtns .btn{flex:1 1 auto;padding:10px 4px;font-size:14px;white-space:nowrap;min-width:0}.wbtns .btn.sq{flex:0 0 42px;padding:10px 0}
+.wbtns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:none}.wbtns .btn{height:56px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;min-width:0;overflow:hidden}.wbtns .btn i{font-style:normal;font-size:20px}.wbtns .btn span{font-size:clamp(10px,3.1vw,13px);font-weight:800;white-space:nowrap}
 /* настройки */
 .setp select{width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid #d7d9f0;background:#fff}
 .rng{display:block;margin-top:10px;font-weight:700}
@@ -412,11 +418,12 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.0", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.1", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
-let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:""};
+let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
 let saveTimer=null;
+function applyAnim(){ document.body.classList.toggle("noanim",!!store.noAnim); }
 function save(){
   try{localStorage.setItem("ek_v2",JSON.stringify(store));}catch(e){}
   if(APP){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>post("/api/state",store),400); }
@@ -660,6 +667,12 @@ function home(){
   $app.querySelectorAll(".grade[data-g]").forEach(b=>b.onclick=()=>go(topics,+b.dataset.g));
 }
 
+// панель с клавиатурой прижата к низу экрана на всю ширину; освобождаем под неё место
+function dockPad(id){
+  const el=document.getElementById(id); if(!el) return;
+  const set=()=>{ $app.style.paddingBottom=(el.offsetHeight+16)+"px"; };
+  set(); if(!dockPad.on){ dockPad.on=true; onLeave(()=>{ dockPad.on=false; $app.style.paddingBottom=""; }); }
+}
 function topics(g){
   curScreen="topics";
   $app.innerHTML=`${header(g+" класс")}
@@ -687,13 +700,22 @@ function topicMenu(g,i){
   <button class="btn primary block" id="learn" style="margin-top:6px;font-size:20px">📖 Учить слова (с озвучкой и разбором)</button>
   <div class="sec">ИГРЫ</div>
   <div class="gamegrid">${GAMES.map((x,k)=>`<button class="gcard" data-k="${k}" style="--c:${x.c}"><span class="gi">${x.ic}</span><span>${x.n}</span></button>`).join("")}</div>
-  <div class="sec">СЛОВА (нажми — услышишь)</div>
+  <button class="btn block" id="wl" style="margin-top:14px;font-size:18px">📚 Слова (${t.words.length})</button>`;
+  bindBack();
+  document.getElementById("learn").onclick=()=>go(study,g,i,0);
+  document.getElementById("wl").onclick=()=>go(wordsScreen,g,i);
+  $app.querySelectorAll(".gcard").forEach(b=>b.onclick=()=>go(GAMES[+b.dataset.k].fn,g,i));
+}
+
+function wordsScreen(g,i){
+  curScreen="words";
+  const t=getTopic(g,i);
+  $app.innerHTML=`${header("📚 Слова: "+t.title)}
+  <div class="sec">Нажми на слово — услышишь</div>
   <div class="wordlist">
    ${t.words.map((w,k)=>`<div class="wrow" data-k="${k}"><div class="e">${w.e}</div><div class="t"><b>${w.en}</b><span>${w.ru} · [${w.ipa}]</span></div><button class="sp" aria-label="Слушать">🔊</button></div>`).join("")}
   </div>`;
   bindBack();
-  document.getElementById("learn").onclick=()=>go(study,g,i,0);
-  $app.querySelectorAll(".gcard").forEach(b=>b.onclick=()=>go(GAMES[+b.dataset.k].fn,g,i));
   $app.querySelectorAll(".wrow").forEach(r=>r.onclick=()=>speak(t.words[+r.dataset.k].en));
 }
 
@@ -811,11 +833,12 @@ function quiz(g,i,mode){
     $app.innerHTML=`${header(titles.spell)}${prog}<div class="q">
       <div class="big bounce">${w.e}</div><div class="qw" style="color:var(--blue-d)">${w.ru}</div>
       <div style="margin:8px 0"><button class="btn primary" id="rep">🔊 Слушать</button></div>
-      <div class="slots" id="slots"></div><div class="tiles" id="tiles"></div>
+      <div class="slots" id="slots"></div><div class="tiles dock" id="tiles"></div>
       <div class="row" style="margin-top:16px"><button class="btn" id="clr">↺ Заново</button><button class="btn" id="skip">Пропустить</button></div></div>`;
-    bindBack();
+    bindBack(); dockPad("tiles");
     const slots=document.getElementById("slots"), tl=document.getElementById("tiles");
     function draw(){
+      dockPad("tiles");
       slots.innerHTML=letters.map((_,p)=>`<div class="slot" data-p="${p}">${attempt[p]?attempt[p].c:""}</div>`).join("");
       tl.innerHTML=tiles.map((x,j)=>`<button class="tile ${attempt.includes(x)?"used":""}" data-j="${j}">${x.c}</button>`).join("");
       slots.querySelectorAll(".slot").forEach(s=>s.onclick=()=>{ const p=+s.dataset.p; if(attempt[p]&&!locked){attempt.splice(p,1);draw();} });
@@ -994,11 +1017,11 @@ function writeScreen(it,list,idx){
     <div class="hwhead"><span class="e">${it.e||""}</span><b>${it.label}</b><span class="sub" id="turn">${it.sub||""}</span></div>
     <div class="canvwrap" id="cw"><canvas id="cg"></canvas><canvas id="cd"></canvas><canvas id="ci"></canvas><div id="hmsg" class="note"></div></div>
     <div class="wbtns">
-      <button class="btn orange" id="demo">▶ Покажи</button>
-      <button class="btn sq" id="clr" title="Стереть">🧽</button>
-      <button class="btn green" id="chk">✅ Проверить</button>
-      <button class="btn primary sq" id="hsay">🔊</button>
-      ${list&&idx<list.length-1?'<button class="btn sq" id="hnext">→</button>':""}
+      <button class="btn orange" id="demo"><i>▶</i><span>Покажи</span></button>
+      <button class="btn" id="clr"><i>🧽</i><span>Стереть</span></button>
+      <button class="btn green" id="chk"><i>✅</i><span>Проверить</span></button>
+      <button class="btn primary" id="hsay"><i>🔊</i><span>Слушать</span></button>
+      ${list&&idx<list.length-1?'<button class="btn" id="hnext"><i>→</i><span>Дальше</span></button>':""}
     </div>
   </div>`;
   bindBack();
@@ -1252,9 +1275,9 @@ function gHangman(g,i){
     $app.innerHTML=`${header("🔡 Угадай слово")}<div class="progress"><i style="width:${n/qs.length*100}%"></i></div>
     <div class="q"><div class="big bounce">${w.e}</div><div class="qw" style="color:var(--blue-d)">${w.ru}</div>
     <div class="hearts" id="hr"></div><div class="slots" id="sl"></div>
-    <div class="keys" id="ks">${"abcdefghijklmnopqrstuvwxyz".split("").map(c=>`<button class="key" data-c="${c}">${c}</button>`).join("")}</div>
+    <div class="keys dock" id="ks">${["qwertyuiop","asdfghjkl","zxcvbnm"].map(r=>`<div class="krow">${r.split("").map(c=>`<button class="key" data-c="${c}">${c}</button>`).join("")}</div>`).join("")}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="hint">💡 Подсказка</button><button class="btn" id="rep">🔊 Слово</button></div></div>`;
-    bindBack();
+    bindBack(); dockPad("ks");
     const draw=()=>{
       document.getElementById("hr").innerHTML="🌸".repeat(hearts)+"🥀".repeat(6-hearts);
       document.getElementById("sl").innerHTML=letters.map(c=>`<div class="slot ${guessed.has(c)?"pop":""}">${guessed.has(c)?c:""}</div>`).join("");
@@ -1492,6 +1515,7 @@ function settings(){
   </div>`:""}
   <div class="panel setp">
     <label class="chk"><input type="checkbox" id="sfxOn" ${store.sfx?"checked":""}> Звуковые эффекты в играх</label>
+    <label class="chk"><input type="checkbox" id="anOff" ${store.noAnim?"checked":""}> Отключить анимацию (экран не двигается)</label>
   </div>
   <div class="panel setp">
     <h4>ℹ️ Приложение</h4>
@@ -1522,6 +1546,7 @@ function settings(){
   q("rate").oninput=e=>{store.rate=parseFloat(e.target.value);q("rv").textContent=store.rate.toFixed(2);save();};
   q("rate").onchange=()=>speak("Nice and easy!");
   q("ruOn").onchange=e=>{store.ruOn=e.target.checked;save();};
+  q("anOff").onchange=e=>{store.noAnim=e.target.checked;save();applyAnim();};
   q("sfxOn").onchange=e=>{store.sfx=e.target.checked;save();sfx.ok();};
   if(q("prN")){
     q("prN").onchange=e=>{store.ruPraise=e.target.checked;save();};
@@ -1561,7 +1586,7 @@ async function init(){
     setInterval(()=>post("/api/ping").catch(()=>{}),4000);
     window.addEventListener("pagehide",()=>{ try{navigator.sendBeacon("/api/bye");}catch(e){} });
   }
-  home();
+  applyAnim(); home();
 }
 init();
 

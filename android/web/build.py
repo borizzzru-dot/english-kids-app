@@ -5,7 +5,7 @@ def rep(a,b):
     assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
 rep('</style></head>',open('web/glass.css',encoding='utf-8').read()+'</style></head>')
 rep('<script>\n"use strict";','<script>\n'+open('web/bridge.js',encoding='utf-8').read()+'</script>\n<script>\n"use strict";')
-rep('ruPraise:true,ruPack:""};','ruPraise:true,ruPack:"",gl2:18};')
+rep('ruPack:"",noAnim:false};','ruPack:"",noAnim:false,gl2:18};')
 rep('${APP?`<div class="panel setp">\n    <h4>✨','${false?`<div class="panel setp">\n    <h4>✨')
 a=s.index('<h4>Нужны другие голоса?</h4>'); b=s.index('</ul>',a)
 part=s[a:b]; u=part.index('<ul class="help">')
