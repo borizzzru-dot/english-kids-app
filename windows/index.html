@@ -253,13 +253,14 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 
 /* телефон набок: темы и игры — компактные кнопки, лента листается слева направо */
 @media (orientation:landscape) and (max-height:600px){
-  .topics,.gamegrid{display:flex;flex-direction:row;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
-  .topics .topic,.gamegrid .gcard{flex:0 0 clamp(96px,17vw,128px);scroll-snap-align:start;padding:8px 6px;border-radius:16px}
-  .topics .topic .e{font-size:clamp(26px,6.5vh,34px)}
+  .topics,.gamegrid{display:grid;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:clamp(96px,17vw,128px);gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
+  .topics .topic,.gamegrid .gcard{width:auto;min-width:0;scroll-snap-align:start;padding:8px 6px;border-radius:16px}
+  .topics .topic{padding:6px 4px}.topics .topic .e{font-size:clamp(24px,6vh,32px)}.topics .topic .st{margin-top:2px;font-size:12px}
   .topics .topic b{font-size:clamp(11px,3vh,13px);line-height:1.15}
-  .gamegrid .gcard{min-height:0;height:clamp(84px,26vh,104px);font-size:clamp(11px,3vh,13px)}
+  .gamegrid .gcard{min-height:0;height:clamp(70px,20vh,90px);font-size:clamp(11px,3vh,13px)}
   .gamegrid .gcard .gi{font-size:clamp(26px,6.5vh,34px)}
 }
+@media (orientation:landscape) and (max-height:600px){.gamegrid{grid-template-rows:auto}.gamegrid .gcard{height:clamp(78px,24vh,96px)}}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -446,7 +447,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.5", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.6", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
