@@ -25,7 +25,7 @@ header.top h1{font-size:20px;margin:0;flex:1}
 .grade i{font-style:normal}
 /* телефон набок: главный экран в одну строку без прокрутки; размеры считаются от экрана */
 @media (orientation:landscape) and (max-height:600px){
-  .homewrap{--ts:clamp(60px,min(calc(100dvh - 150px),14.5vw),170px);display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);overflow:hidden}
+  .homewrap{--ts:clamp(56px,min(calc(100dvh - 190px),11.5vw),130px);display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);overflow:hidden}
   .homewrap header.top{flex:none;padding-top:4px}
   .homewrap .bottomspace,.homewrap .note{display:none}
   .homewrap .main{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5vw;min-height:0}
@@ -33,12 +33,12 @@ header.top h1{font-size:20px;margin:0;flex:1}
   .homewrap .hero .logo{font-size:calc(var(--ts)*.62);line-height:1}
   .homewrap .hero h2{font-size:calc(var(--ts)*.15);margin:4px 0 2px;line-height:1.1}
   .homewrap .hero p{font-size:calc(var(--ts)*.09);margin:0;line-height:1.2}
-  .homewrap .grades{display:flex;flex-direction:row;align-items:center;gap:1.8vw;margin:0}
+  .homewrap .grades{display:flex;flex-direction:row;align-items:center;gap:1.8vw;margin:0;max-width:72vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:8px 6px 12px;-webkit-overflow-scrolling:touch}.homewrap .grade{scroll-snap-align:center}
   .homewrap .grade{flex:0 0 auto;width:var(--ts);height:var(--ts);flex-direction:column;justify-content:center;gap:2px;padding:4px;text-align:center;border-radius:calc(var(--ts)*.2);font-size:calc(var(--ts)*.1)}
   .homewrap .grade .n{font-size:calc(var(--ts)*.38);min-width:0}
   .homewrap .grade .t i,.homewrap .grade small{display:none}
   .homewrap .bottombar{position:static;flex:none;margin:0 0 6px}
-  .homewrap .bottombar .btn{width:auto;min-width:0;padding:calc(var(--ts)*.08) calc(var(--ts)*.35);font-size:calc(var(--ts)*.12);text-transform:uppercase}
+  .homewrap .bottombar .btn{width:auto;min-width:0;padding:calc(var(--ts)*.07) calc(var(--ts)*.3);font-size:calc(var(--ts)*.11);text-transform:uppercase}
 }
 .grade{border:0;border-radius:24px;padding:18px 20px;display:flex;align-items:center;gap:16px;color:#fff;font:inherit;font-size:22px;font-weight:800;text-align:left;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.15)}
 .grade:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
@@ -250,6 +250,16 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 .help{padding-left:18px;margin:0 0 10px;font-size:14px;line-height:1.5}
 @media (max-width:420px){.memgrid{gap:6px}.mword{font-size:16px}.opts.four{grid-template-columns:repeat(2,1fr)}}
 
+
+/* телефон набок: темы и игры — компактные кнопки, лента листается слева направо */
+@media (orientation:landscape) and (max-height:600px){
+  .topics,.gamegrid{display:flex;flex-direction:row;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
+  .topics .topic,.gamegrid .gcard{flex:0 0 clamp(96px,17vw,128px);scroll-snap-align:start;padding:8px 6px;border-radius:16px}
+  .topics .topic .e{font-size:clamp(26px,6.5vh,34px)}
+  .topics .topic b{font-size:clamp(11px,3vh,13px);line-height:1.15}
+  .gamegrid .gcard{min-height:0;height:clamp(84px,26vh,104px);font-size:clamp(11px,3vh,13px)}
+  .gamegrid .gcard .gi{font-size:clamp(26px,6.5vh,34px)}
+}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -436,7 +446,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.4", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.5", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
