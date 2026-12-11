@@ -261,6 +261,80 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
   .gamegrid .gcard .gi{font-size:clamp(26px,6.5vh,34px)}
 }
 @media (orientation:landscape) and (max-height:600px){.gamegrid{grid-template-rows:auto}.gamegrid .gcard{height:clamp(78px,24vh,96px)}}
+
+/* ===== телефон набок: плитки по размеру экрана, ничего не наезжает ===== */
+@media (orientation:landscape) and (max-height:600px){
+  :root{--lh:calc(100dvh - 64px)}
+  #app{max-width:none!important;padding:0 14px 8px!important;min-height:0!important}
+  header.top{padding:2px 0 4px!important}
+  header.top h1{font-size:clamp(14px,4.2vh,18px)!important}
+  .topics{display:grid!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:8px!important;overflow:hidden!important;height:var(--lh);margin:2px 0 0!important;padding:2px 0!important}
+  .topics .topic.mix{grid-column:auto!important}
+  .topics .topic{min-width:0;width:auto;padding:4px 2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border-radius:14px}
+  .topics .topic .e{font-size:clamp(20px,calc(var(--lh)*.16),40px)!important;line-height:1}
+  .topics .topic b{font-size:clamp(10px,calc(var(--lh)*.055),14px)!important;line-height:1.1;margin-top:2px}
+  .topics .topic .st{font-size:clamp(9px,calc(var(--lh)*.045),12px)!important;margin-top:1px!important}
+  #learn,#wl{margin-top:4px!important;padding:clamp(6px,2vh,12px) 10px!important;font-size:clamp(13px,4.2vh,18px)!important}
+  .sec{margin:6px 0 2px!important;font-size:12px}
+  .gamegrid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;overflow:hidden!important;padding:2px 0!important}
+  .gamegrid .gcard{min-width:0;width:auto;height:clamp(64px,calc(var(--lh)*.3),96px)!important;padding:4px 2px!important;font-size:clamp(9px,calc(var(--lh)*.05),13px)!important;gap:2px;overflow:hidden;line-height:1.1}
+  .gamegrid .gcard .gi{font-size:clamp(22px,calc(var(--lh)*.13),36px)!important}
+  /* прописи: меню из трёх плиток в один ряд */
+  #app>.hero,#app>.note{display:none}
+  #app>.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 0;height:calc(100dvh - 90px);max-height:200px}
+  #app>.grades .grade{flex-direction:column;justify-content:center;text-align:center;padding:6px;gap:2px;font-size:clamp(13px,4.5vh,18px);min-width:0}
+  #app>.grades .grade .n{font-size:clamp(28px,12vh,48px);min-width:0}
+  #app>.grades .grade small{font-size:clamp(9px,3vh,12px)}
+  .hwgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))!important;gap:6px!important}
+  /* игры: панели с буквами не перекрывают задание */
+  .keys.dock,.tiles.dock{position:static!important;padding:4px 0!important;background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .keys.dock{gap:4px!important}.keys.dock .key{height:clamp(30px,9vh,44px)!important}
+  .tiles.dock .tile{height:clamp(34px,10vh,48px)!important}
+  .sky{height:calc(100dvh - 130px)!important;min-height:120px}
+  .wrongbar{padding:2px 10px!important;font-size:12px!important;margin:0 auto 2px!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .progress{display:none}
+  .q{display:grid!important;grid-template-columns:minmax(0,34%) minmax(0,1fr);grid-auto-flow:row dense;column-gap:14px;align-items:center;margin-top:2px}
+  .q>*{grid-column:2;min-width:0}
+  .q>.big,.q>.qw,.q>.hearts{grid-column:1}
+  .q .big{font-size:clamp(40px,17vh,72px)!important;line-height:1.05}
+  .q .qw{font-size:clamp(20px,8vh,32px)!important;margin:0 0 4px!important}
+  .q .qw.small{font-size:clamp(14px,5vh,20px)!important}
+  .q .prompt{font-size:14px;margin:2px 0}
+  .q .opts{margin-top:6px!important;gap:8px!important}
+  .q .opt{padding:6px!important;font-size:clamp(14px,5vh,19px)!important}
+  .q .opt .e.big{font-size:clamp(24px,9vh,36px)!important}
+  .q .slots{margin:6px 0!important;min-height:0}
+  .q .slot{width:clamp(28px,8vh,40px);height:clamp(34px,10vh,46px);font-size:clamp(20px,6vh,28px)}
+  .q .row{margin-top:6px!important}
+  .q .btn{padding:6px 12px!important;font-size:clamp(13px,4.4vh,17px)!important}
+  #rep{font-size:clamp(18px,6vh,24px)!important;padding:6px 20px!important}
+  .track{padding:4px 8px;margin-top:4px}
+  .card{padding:8px 12px!important;margin-top:2px!important}
+  .card .big{font-size:clamp(40px,16vh,64px)!important}
+  .card .en{font-size:clamp(24px,9vh,36px)!important;margin:0!important}
+  .card .ru{font-size:clamp(16px,6vh,22px)!important}
+  .card .ipa{font-size:clamp(13px,5vh,18px)!important;margin:0 0 4px!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .card.pop,#card{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-auto-flow:row dense;column-gap:14px;align-items:center;text-align:center}
+  #card>*{grid-column:2;min-width:0}
+  #card>.big,#card>.en,#card>.ipa,#card>.ru{grid-column:1}
+  #card .row{margin-top:2px!important;justify-content:center}
+  #card .btn{padding:6px 10px!important;font-size:clamp(12px,4vh,16px)!important}
+  #card .panel{padding:6px 8px!important;margin-top:4px!important}
+  #card .panel h4{margin:0 0 4px!important;font-size:12px}
+  #card .legend{font-size:11px!important;margin-top:2px}
+  #card #spell{margin-top:4px!important}
+  #card .lt{width:clamp(26px,8vh,36px)!important;height:clamp(30px,9vh,40px)!important;font-size:clamp(16px,5.5vh,24px)!important}
+  #rq{grid-template-columns:minmax(0,30%) minmax(0,1fr)}
+  #rq>.prompt,#rq>#rep{grid-column:1}
+  #rq>.opts{grid-column:2;grid-row:1/span 2}
+  .sky{height:max(150px,calc(100dvh - 165px))!important}
+  .wbtns .btn{height:44px!important}
+  .wbtns .btn i{font-size:16px!important}
+}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -447,7 +521,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.6", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.9.7", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
@@ -705,7 +779,7 @@ function dockPad(id){
 function topics(g){
   curScreen="topics";
   $app.innerHTML=`${header(g+" класс")}
-  <div class="topics">
+  <div class="topics" style="--cols:${Math.ceil((DATA[g].length+1)/2)}">
    ${DATA[g].map((t,i)=>`<button class="topic" data-i="${i}"><div class="e">${t.emoji}</div><b>${t.title}</b><div class="st">${starStr(store.stars[t.id]||0)}</div></button>`).join("")}
    <button class="topic mix" data-i="mix"><div class="e">🎲</div><b>Все слова ${g} класса — повторение</b><div class="st">${starStr(store.stars["g"+g+"mix"]||0)}</div></button>
   </div>`;
@@ -1056,7 +1130,7 @@ function writeScreen(it,list,idx){
   bindBack();
   const ws=document.getElementById("wscr"), cw=document.getElementById("cw"), cg=document.getElementById("cg"), cd=document.getElementById("cd"), ci=document.getElementById("ci");
   // всё помещается в экран
-  ws.style.height=Math.max(260,innerHeight-ws.getBoundingClientRect().top-8)+"px";
+  ws.style.height=Math.max(150,innerHeight-ws.getBoundingClientRect().top-8)+"px";
   const W=Math.max(260,Math.round(cw.clientWidth)||320), H=Math.max(140,Math.round(cw.clientHeight)), dpr=Math.min(2,window.devicePixelRatio||1);
   const lay=hwLayout(it.text);
   const u=Math.min(H*.3,W*.84/lay.width), h=u, fs=u/.48, base=Math.round((H-3*u)/2+2*u), left=(W-lay.width*u)/2;
