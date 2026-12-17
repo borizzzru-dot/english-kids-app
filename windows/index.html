@@ -351,6 +351,7 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 .stk.on{background:rgba(255,230,150,.7)}
 .bottombar{gap:10px}.bottombar .btn{width:min(44%,260px)!important}
 @media (orientation:landscape) and (max-height:600px){.pgtop{max-width:520px}}
+.dueb{display:inline-block;min-width:22px;padding:1px 6px;border-radius:999px;background:#ff5a5f;color:#fff;font-size:13px;font-weight:900;margin-left:4px}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -537,9 +538,9 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.10.0", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.11.0", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
-let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[]};
+let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[],srs:{}};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
 let saveTimer=null;
 function applyAnim(){ document.body.classList.toggle("noanim",!!store.noAnim); }
@@ -713,7 +714,17 @@ const starStr=n=>"★".repeat(n)+"☆".repeat(3-n);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let nav=[], curScreen="home", cleanups=[];
 let wrongCount=0;
-function miss(){ wrongCount++; sfx.bad(); const e=document.getElementById("wc"); if(e) e.textContent=wrongCount; }
+// ===== умное повторение (коробки Лейтнера): слова с ошибками возвращаются через 1, 2, 4, 8, 15 дней =====
+const SRS_DAYS=[0,1,2,4,8,15];
+const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+function noteMiss(w){ if(!w||!w.en) return; store.srs=store.srs||{}; store.srs[w.en]={w:Object.assign({},w),box:0,due:dayNum()}; save(); }
+function noteOk(w){
+  if(!w||!w.en||!store.srs||!store.srs[w.en]) return;
+  const c=store.srs[w.en]; if(c.due>dayNum()) return;   // повторили раньше срока — не засчитываем
+  c.box++; if(c.box>=SRS_DAYS.length){ delete store.srs[w.en]; } else c.due=dayNum()+SRS_DAYS[c.box]; save();
+}
+const dueWords=()=>Object.values(store.srs||{}).filter(c=>c.due<=dayNum()).sort((a,b)=>a.due-b.due).slice(0,12).map(c=>c.w);
+function miss(w){ if(w) noteMiss(w); wrongCount++; sfx.bad(); const e=document.getElementById("wc"); if(e) e.textContent=wrongCount; }
 const onLeave=f=>cleanups.push(f);
 let screenId=0;
 const later=(f,ms)=>{ const id=setTimeout(f,ms); onLeave(()=>clearTimeout(id)); };
@@ -732,6 +743,7 @@ function header(title,showBack=true,extra=""){
 }
 function bindBack(){ const b=document.getElementById("bk"); if(b) b.onclick=back; }
 function getTopic(g,i){
+  if(i==="srs") return {id:"srs",title:"Повторение дня",emoji:"🔁",words:dueWords()};
   if(i==="mix") return {id:"g"+g+"mix",title:"Повторение",emoji:"🎲",words:DATA[g].flatMap(t=>t.words)};
   return DATA[g][+i];
 }
@@ -757,7 +769,7 @@ function toast(msg){
 }
 function giveStars(t,st){
   const before=totalStars(), prev=store.stars[t.id]||0;
-  if(st>prev) store.stars[t.id]=st;
+  if(st>prev&&t.id!=="srs") store.stars[t.id]=st;
   const k=dayKey(); store.days=store.days||{}; const was=store.days[k]||0; store.days[k]=was+1;
   const keys=Object.keys(store.days).sort(); if(keys.length>120) keys.slice(0,keys.length-120).forEach(x=>delete store.days[x]);
   save();
@@ -803,7 +815,7 @@ function home(){
   </div></div>
   ${hasTTS?"":'<div class="note">⚠️ В этом браузере нет озвучки. Используйте Google Chrome или Microsoft Edge.</div>'}
   <div class="bottomspace"></div>
-  <div class="bottombar"><button class="btn" id="prg">🏅 Успехи</button><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
+  <div class="bottombar"><button class="btn" id="prg">🏅 Успехи${dueWords().length?` <span class="dueb">${dueWords().length}</span>`:""}</button><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
   document.getElementById("prg").onclick=()=>go(progressScreen);
   document.getElementById("gear").onclick=()=>go(settings);
   document.getElementById("hw").onclick=()=>go(hwMenu);
@@ -821,19 +833,21 @@ function progressScreen(){
   const tot=totalStars(), st=streakDays(), today=dayCount();
   const week=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); return {n:dayCount(d),l:["Вс","Пн","Вт","Ср","Чт","Пт","Сб"][d.getDay()]}; });
   const grades=[2,3,4].map(g=>{ const max=DATA[g].length*3, got=DATA[g].reduce((a,t)=>a+(store.stars[t.id]||0),0); return `<div class="pgrow"><b>${g} класс</b><div class="pgbar"><i style="width:${max?Math.round(got*100/max):0}%"></i></div><span>${got}/${max}⭐</span></div>`; }).join("");
-  const next=STICKERS.find(([e,n])=>tot<n);
+  const next=STICKERS.find(([e,n])=>tot<n), due=dueWords().length;
   $app.innerHTML=`${header("Мои успехи")}
   <div class="pgtop">
     <div class="pgcard"><div class="pgbig">🔥 ${st}</div><div>${st===1?"день":"дн."} подряд</div></div>
     <div class="pgcard"><div class="pgbig">🎯 ${Math.min(today,DAY_GOAL)}/${DAY_GOAL}</div><div>цель на сегодня</div></div>
     <div class="pgcard"><div class="pgbig">⭐ ${tot}</div><div>всего звёзд</div></div>
   </div>
+  <button class="btn ${due?"primary":""} block" id="srsGo" style="margin:10px 0 2px;font-size:17px" ${due?"":"disabled"}>${due?`🔁 Повторение дня: ${due} ${due%10===1&&due!==11?"слово":(due%10>=2&&due%10<=4&&(due<10||due>20))?"слова":"слов"}`:"🔁 На сегодня повторять нечего 🎉"}</button>
   <div class="sec">НЕДЕЛЯ</div>
   <div class="pgweek">${week.map(w=>`<div class="${w.n?"on":""}"><span>${w.n?"✓":""}</span>${w.l}</div>`).join("")}</div>
   <div class="sec">ПРОГРЕСС ПО КЛАССАМ</div>${grades}
   <div class="sec">НАКЛЕЙКИ ${next?`· следующая через ${next[1]-tot}⭐`:"· все собраны!"}</div>
   <div class="pgstick">${STICKERS.map(([e,n])=>tot>=n?`<div class="stk on"><b>${e}</b></div>`:`<div class="stk"><b>🔒</b><small>${n}⭐</small></div>`).join("")}</div>`;
   bindBack();
+  const sg=document.getElementById("srsGo"); if(sg&&due) sg.onclick=()=>go(topicMenu,2,"srs");
 }
 function topics(g){
   curScreen="topics";
@@ -986,7 +1000,7 @@ function quiz(g,i,mode){
     if(locked) return; locked=true;
     btn.classList.add(ok?"ok":"bad");
     if(!ok) [...$app.querySelectorAll(".opt")].forEach((b,j)=>{ if(opts[j]===w) b.classList.add("ok"); });
-    if(ok){ score++; sfx.ok(); } else miss();
+    if(ok){ score++; sfx.ok(); noteOk(w); } else miss(w);
     afterSpeech(speak(w.en).then(()=>ok?praise():null), ok?1100:1900, ()=>{n++;show();});
   }
   function spellRound(w,prog){
@@ -1013,7 +1027,7 @@ function quiz(g,i,mode){
       if(attempt.length<letters.length) return;
       const ok=attempt.map(x=>x.c).join("")===letters.join("");
       if(ok){ locked=true; score++; sfx.ok(); slots.querySelectorAll(".slot").forEach(s=>s.style.color="var(--green)"); afterSpeech(speak(w.en).then(praise),1500,()=>{n++;show();}); }
-      else { miss(); slots.classList.add("shake"); setTimeout(()=>{slots.classList.remove("shake");attempt=[];draw();},450); }
+      else { miss(w); slots.classList.add("shake"); setTimeout(()=>{slots.classList.remove("shake");attempt=[];draw();},450); }
     }
     document.getElementById("rep").onclick=()=>speak(w.en);
     document.getElementById("clr").onclick=()=>{ if(!locked){attempt=[];draw();} };
@@ -1339,8 +1353,8 @@ function gBalloons(g,i){
     document.getElementById("rep").onclick=()=>speak(w.en);
     $app.querySelectorAll(".balloon").forEach(b=>b.onclick=()=>{
       if(locked) return; const o=opts[+b.dataset.k];
-      if(o===w){ locked=true; if(firstTry) score++; sfx.pop(); b.classList.add("popped"); afterSpeech(speak(w.en).then(praise),1500,()=>{n++;round();}); }
-      else { firstTry=false; hearts--; miss(); b.classList.add("shake"); setTimeout(()=>b.classList.remove("shake"),400);
+      if(o===w){ locked=true; if(firstTry){ score++; noteOk(w); } sfx.pop(); b.classList.add("popped"); afterSpeech(speak(w.en).then(praise),1500,()=>{n++;round();}); }
+      else { firstTry=false; hearts--; miss(w); b.classList.add("shake"); setTimeout(()=>b.classList.remove("shake"),400);
         const h=document.querySelector(".hearts"); if(h) h.innerHTML="❤️".repeat(hearts)+"🖤".repeat(3-hearts);
         if(hearts<=0){locked=true;later(finish,800);} }
     });
@@ -1448,7 +1462,7 @@ function gHangman(g,i){
       if(done||guessed.has(c)) return; guessed.add(c);
       const key=document.querySelector(`.key[data-c="${c}"]`); key.disabled=true;
       if(letters.includes(c)){ key.classList.add("ok"); sfx.ok(); speak(LETTER_NAME[c]); }
-      else { key.classList.add("bad"); miss(); hearts--; }
+      else { key.classList.add("bad"); miss(w); hearts--; }
       draw();
       if(letters.every(x=>guessed.has(x))){ done=true; if(hints<2&&hearts>=3) score++; afterSpeech(speak(w.en).then(praise),1700,()=>{n++;round();}); }
       else if(hearts<=0){ done=true; letters.forEach(x=>guessed.add(x)); draw(); document.querySelectorAll(".slot").forEach(s=>s.style.color="var(--red)"); afterSpeech(speak(w.en),2000,()=>{n++;round();}); }
@@ -1489,7 +1503,7 @@ function gRace(g,i){
     document.querySelectorAll("#rq .opt").forEach(b=>b.onclick=()=>{
       if(locked||over) return; locked=true;
       if(opts[+b.dataset.k]===w){ b.classList.add("ok"); sfx.ok(); me+=12; place(); meEl.classList.add("zoom"); setTimeout(()=>meEl.classList.remove("zoom"),400); if(me>=100) return end(true); later(ask,700); }
-      else { b.classList.add("bad"); miss(); errors++; later(ask,900); }
+      else { b.classList.add("bad"); miss(w); errors++; later(ask,900); }
     });
     speak(w.en);
   }
