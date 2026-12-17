@@ -335,6 +335,22 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
   .wbtns .btn{height:44px!important}
   .wbtns .btn i{font-size:16px!important}
 }
+.toastmsg{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:rgba(40,30,80,.88);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .5s,transform .5s}
+.toastmsg.out{opacity:0;transform:translateX(-50%) translateY(-12px)}
+.pgtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.pgcard{background:rgba(255,255,255,.5);border-radius:16px;padding:10px 6px;text-align:center;font-size:12px;font-weight:700}
+.pgbig{font-size:22px;font-weight:900}
+.pgweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px;font-weight:700}
+.pgweek div{background:rgba(255,255,255,.4);border-radius:12px;padding:6px 0}.pgweek div.on{background:rgba(120,200,120,.6)}
+.pgweek span{display:block;height:18px;font-size:15px;font-weight:900}
+.pgrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.pgrow b{flex:0 0 62px}.pgrow span{flex:0 0 62px;text-align:right}
+.pgbar{flex:1;height:12px;border-radius:8px;background:rgba(255,255,255,.5);overflow:hidden}.pgbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ff7a59)}
+.pgstick{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin-bottom:20px}
+.stk{background:rgba(255,255,255,.4);border-radius:16px;text-align:center;padding:8px 0;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stk b{font-size:38px;line-height:1.1}.stk:not(.on) b{font-size:24px;opacity:.5}.stk small{font-size:11px;font-weight:700}
+.stk.on{background:rgba(255,230,150,.7)}
+.bottombar{gap:10px}.bottombar .btn{width:min(44%,260px)!important}
+@media (orientation:landscape) and (max-height:600px){.pgtop{max-width:520px}}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -521,9 +537,9 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.9.8", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.10.0", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
-let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false};
+let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[]};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
 let saveTimer=null;
 function applyAnim(){ document.body.classList.toggle("noanim",!!store.noAnim); }
@@ -725,7 +741,30 @@ function poolFor(g,i,min){
   if(w.length<min){ const extra=shuffle(DATA[g].flatMap(x=>x.words).filter(x=>!w.includes(x))); w=w.concat(extra).slice(0,min); }
   return w;
 }
-function giveStars(t,st){ const prev=store.stars[t.id]||0; if(st>prev){store.stars[t.id]=st;save();} }
+// ===== прогресс: серия дней, цель на день, наклейки =====
+const STICKERS=[["🐱",3],["🐶",6],["🦊",10],["🐼",15],["🦁",21],["🐸",28],["🦄",36],["🐙",45],["🦋",55],["🐢",66],["🚀",80],["🏆",100]];
+const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const DAY_GOAL=3; // сыграть 3 раза за день
+function dayCount(d=new Date()){ return (store.days||{})[dayKey(d)]||0; }
+function streakDays(){
+  let n=0,d=new Date(); if(!dayCount(d)) d.setDate(d.getDate()-1);
+  while(dayCount(d)>0&&n<999){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function toast(msg){
+  const t=document.createElement("div"); t.className="toastmsg"; t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.classList.add("out"),2600); setTimeout(()=>t.remove(),3100);
+}
+function giveStars(t,st){
+  const before=totalStars(), prev=store.stars[t.id]||0;
+  if(st>prev) store.stars[t.id]=st;
+  const k=dayKey(); store.days=store.days||{}; const was=store.days[k]||0; store.days[k]=was+1;
+  const keys=Object.keys(store.days).sort(); if(keys.length>120) keys.slice(0,keys.length-120).forEach(x=>delete store.days[x]);
+  save();
+  const got=STICKERS.find(([e,n])=>before<n&&totalStars()>=n);
+  if(got){ toast("Новая наклейка! "+got[0]); }
+  else if(was+1===DAY_GOAL){ toast("🎯 Цель на сегодня выполнена!"); }
+}
 function confetti(n=90){
   const c=document.createElement("canvas"); c.className="confetti"; c.width=innerWidth; c.height=innerHeight; document.body.appendChild(c);
   const x=c.getContext("2d");
@@ -764,7 +803,8 @@ function home(){
   </div></div>
   ${hasTTS?"":'<div class="note">⚠️ В этом браузере нет озвучки. Используйте Google Chrome или Microsoft Edge.</div>'}
   <div class="bottomspace"></div>
-  <div class="bottombar"><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
+  <div class="bottombar"><button class="btn" id="prg">🏅 Успехи</button><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
+  document.getElementById("prg").onclick=()=>go(progressScreen);
   document.getElementById("gear").onclick=()=>go(settings);
   document.getElementById("hw").onclick=()=>go(hwMenu);
   $app.querySelectorAll(".grade[data-g]").forEach(b=>b.onclick=()=>go(topics,+b.dataset.g));
@@ -775,6 +815,25 @@ function dockPad(id){
   const el=document.getElementById(id); if(!el) return;
   const set=()=>{ $app.style.paddingBottom=Math.max(0,innerHeight-el.getBoundingClientRect().top+16)+"px"; };
   set(); if(!dockPad.on){ dockPad.on=true; onLeave(()=>{ dockPad.on=false; $app.style.paddingBottom=""; }); }
+}
+function progressScreen(){
+  curScreen="progress";
+  const tot=totalStars(), st=streakDays(), today=dayCount();
+  const week=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); return {n:dayCount(d),l:["Вс","Пн","Вт","Ср","Чт","Пт","Сб"][d.getDay()]}; });
+  const grades=[2,3,4].map(g=>{ const max=DATA[g].length*3, got=DATA[g].reduce((a,t)=>a+(store.stars[t.id]||0),0); return `<div class="pgrow"><b>${g} класс</b><div class="pgbar"><i style="width:${max?Math.round(got*100/max):0}%"></i></div><span>${got}/${max}⭐</span></div>`; }).join("");
+  const next=STICKERS.find(([e,n])=>tot<n);
+  $app.innerHTML=`${header("Мои успехи")}
+  <div class="pgtop">
+    <div class="pgcard"><div class="pgbig">🔥 ${st}</div><div>${st===1?"день":"дн."} подряд</div></div>
+    <div class="pgcard"><div class="pgbig">🎯 ${Math.min(today,DAY_GOAL)}/${DAY_GOAL}</div><div>цель на сегодня</div></div>
+    <div class="pgcard"><div class="pgbig">⭐ ${tot}</div><div>всего звёзд</div></div>
+  </div>
+  <div class="sec">НЕДЕЛЯ</div>
+  <div class="pgweek">${week.map(w=>`<div class="${w.n?"on":""}"><span>${w.n?"✓":""}</span>${w.l}</div>`).join("")}</div>
+  <div class="sec">ПРОГРЕСС ПО КЛАССАМ</div>${grades}
+  <div class="sec">НАКЛЕЙКИ ${next?`· следующая через ${next[1]-tot}⭐`:"· все собраны!"}</div>
+  <div class="pgstick">${STICKERS.map(([e,n])=>tot>=n?`<div class="stk on"><b>${e}</b></div>`:`<div class="stk"><b>🔒</b><small>${n}⭐</small></div>`).join("")}</div>`;
+  bindBack();
 }
 function topics(g){
   curScreen="topics";
