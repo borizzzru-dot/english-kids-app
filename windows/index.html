@@ -25,7 +25,7 @@ header.top h1{font-size:20px;margin:0;flex:1}
 .grade i{font-style:normal}
 /* телефон набок: главный экран в одну строку без прокрутки; размеры считаются от экрана */
 @media (orientation:landscape) and (max-height:600px){
-  .homewrap{--ts:clamp(56px,min(calc(100dvh - 190px),11.5vw),130px);display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);overflow:hidden}
+  .homewrap{--ts:clamp(52px,min(calc(100dvh - 190px),9.6vw),130px);display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);overflow:hidden}
   .homewrap header.top{flex:none;padding-top:4px}
   .homewrap .bottomspace,.homewrap .note{display:none}
   .homewrap .main{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5vw;min-height:0}
@@ -47,6 +47,7 @@ header.top h1{font-size:20px;margin:0;flex:1}
 .g2{background:linear-gradient(135deg,#5b6cff,#7c8cff)}
 .g3{background:linear-gradient(135deg,#2ec27e,#5ddba0)}
 .g4{background:linear-gradient(135deg,#ff9f43,#ff7e5f)}
+.gread{background:linear-gradient(135deg,#20bf6b,#0fb9b1)}
 .ghw{background:linear-gradient(135deg,#d6336c,#ff7eb6)}
 .topics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
 .topic{background:var(--card);border:0;border-radius:20px;padding:16px 10px;box-shadow:var(--shadow);text-align:center;cursor:pointer;font:inherit;color:inherit}
@@ -354,6 +355,13 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 .dueb{display:inline-block;min-width:22px;padding:1px 6px;border-radius:999px;background:#ff5a5f;color:#fff;font-size:13px;font-weight:900;margin-left:4px}
 .lessonbtn{margin-top:10px;font-size:17px;padding:12px 22px}
 @media (orientation:landscape) and (max-height:600px){.lessonbtn{margin-top:4px;padding:6px 10px!important;font-size:clamp(10px,3vh,14px)!important;white-space:nowrap}}
+.rdit{display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0}.rdit .rde{font-size:34px}.rdit small{display:block;opacity:.7;font-weight:500}.rdit .rdok{margin-left:auto;font-size:22px}
+.rdbar{display:flex;gap:8px;margin:8px 0}.rdbar .btn{flex:1;font-size:15px}
+.rds{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.55);transition:background .2s}
+.rds.on{background:rgba(255,220,90,.75)}.rdp{border:0;background:var(--yellow);border-radius:50%;width:40px;height:40px;font-size:20px;flex:none;cursor:pointer}
+.rden{font-size:21px;line-height:1.5;font-weight:700}.rdw{cursor:pointer;border-radius:6px;padding:0 1px}.rdw:hover,.rdw.sel{background:rgba(80,140,255,.28)}
+.rdru{display:none;font-size:15px;opacity:.75;margin-top:2px}.rdbox.ru .rdru{display:block}
+.rdtip{position:sticky;bottom:8px;margin-top:8px;padding:10px 14px;border-radius:16px;background:rgba(30,40,80,.88);color:#fff;font-size:18px;text-align:center}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -540,7 +548,7 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.12.0", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.13.0", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
 let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[],srs:{},lessons:0};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
@@ -842,6 +850,7 @@ function home(){
   <div class="main"><div class="hero"><div class="logo owl">🦉</div><h2>Привет! Hello!</h2><p>${dueN?`Пора повторить слова 🔁 (${dueN})`:`Дальше: ${ntt.emoji} ${ntt.title}`}</p><button class="btn primary lessonbtn" id="lesson">▶ Урок на 5 минут</button></div>
   <div class="grades">
     ${[2,3,4].map(g=>`<button class="grade g${g}" data-g="${g}"><span class="n">${g}</span><span class="t"><i>${g} </i>класс<small>${DATA[g].length} тем · ${DATA[g].reduce((a,t)=>a+t.words.length,0)} слов · 6 игр</small></span></button>`).join("")}
+    <button class="grade gread" id="rd"><span class="n">📖</span><span class="t">Чтение<small>короткие рассказы: нажимай на слова</small></span></button>
     <button class="grade ghw" id="hw"><span class="n">✍️</span><span class="t">Прописи<small>буквы, цифры и слова: пиши пальцем или мышкой</small></span></button>
   </div></div>
   ${hasTTS?"":'<div class="note">⚠️ В этом браузере нет озвучки. Используйте Google Chrome или Microsoft Edge.</div>'}
@@ -851,6 +860,7 @@ function home(){
   document.getElementById("prg").onclick=()=>go(progressScreen);
   document.getElementById("gear").onclick=()=>go(settings);
   document.getElementById("hw").onclick=()=>go(hwMenu);
+  document.getElementById("rd").onclick=()=>go(readMenu);
   $app.querySelectorAll(".grade[data-g]").forEach(b=>b.onclick=()=>go(topics,+b.dataset.g));
 }
 
@@ -859,6 +869,55 @@ function dockPad(id){
   const el=document.getElementById(id); if(!el) return;
   const set=()=>{ $app.style.paddingBottom=Math.max(0,innerHeight-el.getBoundingClientRect().top+16)+"px"; };
   set(); if(!dockPad.on){ dockPad.on=true; onLeave(()=>{ dockPad.on=false; $app.style.paddingBottom=""; }); }
+}
+const READ=[{"g": 2, "id": "my-cat", "t": "My Cat", "e": "🐱", "s": [["I have a cat.", "У меня есть кошка."], ["Her name is Mimi.", "Её зовут Мими."], ["Mimi is small and white.", "Мими маленькая и белая."], ["She likes milk and fish.", "Она любит молоко и рыбу."], ["I love my cat.", "Я люблю свою кошку."]]}, {"g": 2, "id": "my-family", "t": "My Family", "e": "👨‍👩‍👧", "s": [["This is my family.", "Это моя семья."], ["I have a mother and a father.", "У меня есть мама и папа."], ["I have a sister and a brother.", "У меня есть сестра и брат."], ["We live in a big house.", "Мы живём в большом доме."], ["We are happy.", "Мы счастливы."]]}, {"g": 3, "id": "at-school", "t": "At School", "e": "🏫", "s": [["I go to school every day.", "Я хожу в школу каждый день."], ["My school is big and nice.", "Моя школа большая и красивая."], ["I have a red bag and five books.", "У меня красная сумка и пять книг."], ["My teacher is kind.", "Моя учительница добрая."], ["I like English and music.", "Мне нравятся английский и музыка."]]}, {"g": 3, "id": "my-day", "t": "My Day", "e": "⏰", "s": [["I get up at seven o'clock.", "Я встаю в семь часов."], ["I eat breakfast and go to school.", "Я завтракаю и иду в школу."], ["After school I play with my friends.", "После школы я играю с друзьями."], ["In the evening I read a book.", "Вечером я читаю книгу."], ["I go to bed at nine.", "Я ложусь спать в девять."]]}, {"g": 4, "id": "the-zoo", "t": "The Zoo", "e": "🦒", "s": [["Last Sunday we went to the zoo.", "В прошлое воскресенье мы ходили в зоопарк."], ["We saw a tall giraffe and a big elephant.", "Мы видели высокого жирафа и большого слона."], ["The monkeys were very funny.", "Обезьяны были очень смешные."], ["I took many photos.", "Я сделал много фотографий."], ["It was a great day!", "Это был замечательный день!"]]}, {"g": 4, "id": "my-weekend", "t": "My Weekend", "e": "🎂", "s": [["On Saturday I helped my mom in the kitchen.", "В субботу я помогал маме на кухне."], ["We made a big cake.", "Мы испекли большой торт."], ["In the afternoon I rode my bike in the park.", "Днём я катался на велосипеде в парке."], ["On Sunday I visited my grandmother.", "В воскресенье я навестил бабушку."], ["She told me an interesting story.", "Она рассказала мне интересную историю."]]}];
+const RD_X={"a": "один, какой-то", "after": "после", "afternoon": "день (после обеда)", "an": "один, какой-то", "and": "и", "are": "есть, являются", "at": "в, на", "bike": "велосипед", "books": "книги", "breakfast": "завтрак", "day": "день", "eat": "есть, кушать", "elephant": "слон", "english": "английский", "evening": "вечер", "every": "каждый", "family": "семья", "friends": "друзья", "get": "получать; get up — вставать", "giraffe": "жираф", "go": "идти, ходить", "grandmother": "бабушка", "great": "замечательный", "have": "иметь, есть (у меня)", "helped": "помогал", "her": "её", "i": "я", "in": "в", "interesting": "интересный", "is": "есть, является", "it": "это, оно", "kind": "добрый", "last": "прошлый", "like": "нравится, любить", "likes": "любит, нравится", "live": "жить", "love": "любить", "made": "сделали, испекли", "many": "много", "me": "мне, меня", "mimi": "Мими (имя)", "mom": "мама", "monkeys": "обезьяны", "music": "музыка", "my": "мой, моя", "name": "имя", "nice": "красивый, приятный", "o'clock": "час, часов", "on": "в, на", "photos": "фотографии", "rode": "ехал, катался", "saw": "видели", "she": "она", "story": "история", "tall": "высокий", "the": "(артикль)", "this": "это, этот", "to": "к, в", "told": "рассказала", "took": "сделал, взял", "up": "вверх", "very": "очень", "visited": "навестил", "was": "был, была", "we": "мы", "went": "ходили", "were": "были", "with": "с", "zoo": "зоопарк"};
+function rdKey(s){ return s.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9а-яё']+/g," ").trim(); }
+function rdDict(){
+  if(rdDict.m) return rdDict.m; const m={};
+  for(const g of [2,3,4]) DATA[g].forEach(t=>t.words.forEach(w=>{ m[w.en.toLowerCase()]=w.ru; }));
+  for(const k in RD_X) if(!(k in m)) m[k]=RD_X[k];
+  return rdDict.m=m;
+}
+function readMenu(){
+  curScreen="readmenu";
+  const done=id=>store.stars["read-"+id]?"✅":"";
+  $app.innerHTML=`${header("Чтение")}
+  <p style="margin:6px 4px;opacity:.8">Читай короткие рассказы. Нажимай на слово — услышишь его и увидишь перевод.</p>
+  <div class="rdlist">${READ.map(r=>`<button class="btn block rdit" data-id="${r.id}"><span class="rde">${r.e}</span><span><b>${r.t}</b><small>${r.g} класс · ${r.s.length} предложений</small></span><span class="rdok">${done(r.id)}</span></button>`).join("")}</div>`;
+  $app.querySelectorAll(".rdit").forEach(b=>b.onclick=()=>go(readText,b.dataset.id));
+}
+function readText(id){
+  curScreen="read"; const r=READ.find(x=>x.id===id), D=rdDict();
+  let showRu=false, playing=0;
+  const sent=r.s.map(([en,ru],i)=>`<div class="rds" data-i="${i}"><button class="rdp" data-i="${i}" aria-label="Озвучить">🔊</button><div class="rdt"><div class="rden">${en.replace(/[A-Za-z']+/g,w=>`<span class="rdw" data-w="${w}">${w}</span>`)}</div><div class="rdru">${ru}</div></div></div>`).join("");
+  $app.innerHTML=`${header(r.e+" "+r.t)}
+  <div class="rdbar"><button class="btn primary" id="rdAll">▶ Читать всё</button><button class="btn" id="rdTr">🇷🇺 Перевод: выкл</button></div>
+  <div class="rdbox" id="rdbox">${sent}</div>
+  <div class="rdtip" id="rdtip">Нажми на слово 👆</div>
+  <button class="btn block" id="rdDone" style="margin-top:10px">✔ Я прочитал(а)!</button>`;
+  const box=document.getElementById("rdbox"), tip=document.getElementById("rdtip");
+  const mark=i=>box.querySelectorAll(".rds").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));
+  const sayS=async i=>{ mark(i); await speak(r.s[i][0],{rate:store.rate}); };
+  box.querySelectorAll(".rdp").forEach(b=>b.onclick=()=>{ playing++; sayS(+b.dataset.i); });
+  box.querySelectorAll(".rdw").forEach(s=>s.onclick=()=>{
+    playing++; const w=s.dataset.w;
+    box.querySelectorAll(".rdw.sel").forEach(x=>x.classList.remove("sel")); s.classList.add("sel");
+    const tr=D[w.toLowerCase()]; tip.innerHTML=`<b>${w}</b> — ${tr||"…"}`;
+    speak(w,{rate:store.rate});
+  });
+  document.getElementById("rdTr").onclick=e=>{ showRu=!showRu; box.classList.toggle("ru",showRu); e.target.textContent="🇷🇺 Перевод: "+(showRu?"вкл":"выкл"); };
+  document.getElementById("rdAll").onclick=async()=>{
+    const me=++playing;
+    for(let i=0;i<r.s.length&&me===playing;i++){ await sayS(i); }
+    if(me===playing) mark(-1);
+  };
+  document.getElementById("rdDone").onclick=()=>{
+    const first=!store.stars["read-"+r.id]; giveStars({id:"read-"+r.id},1);
+    if(first){ confetti(60); toast("⭐ Рассказ прочитан!"); }
+    setTimeout(()=>{ if(curScreen==="read") back(); },first?900:200);
+  };
+  onLeave(()=>{ playing++; });
 }
 function progressScreen(){
   curScreen="progress";
