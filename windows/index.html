@@ -335,7 +335,7 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
   .wbtns .btn{height:44px!important}
   .wbtns .btn i{font-size:16px!important}
 }
-.toastmsg{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:rgba(40,30,80,.88);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .5s,transform .5s}
+.toastmsg{white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:rgba(40,30,80,.88);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .5s,transform .5s}
 .toastmsg.out{opacity:0;transform:translateX(-50%) translateY(-12px)}
 .pgtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
 .pgcard{background:rgba(255,255,255,.5);border-radius:16px;padding:10px 6px;text-align:center;font-size:12px;font-weight:700}
@@ -352,6 +352,8 @@ body.nsc{overflow:hidden;height:100%}body.nsc #app{padding-bottom:0!important}
 .bottombar{gap:10px}.bottombar .btn{width:min(44%,260px)!important}
 @media (orientation:landscape) and (max-height:600px){.pgtop{max-width:520px}}
 .dueb{display:inline-block;min-width:22px;padding:1px 6px;border-radius:999px;background:#ff5a5f;color:#fff;font-size:13px;font-weight:900;margin-left:4px}
+.lessonbtn{margin-top:10px;font-size:17px;padding:12px 22px}
+@media (orientation:landscape) and (max-height:600px){.lessonbtn{margin-top:4px;padding:6px 10px!important;font-size:clamp(10px,3vh,14px)!important;white-space:nowrap}}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -538,9 +540,9 @@ const ALPHABET=[["A","apple","🍎"],["B","banana","🍌"],["C","cat","🐱"],["
 const DIGITS=[["0","zero","0️⃣","ноль"],["1","one","1️⃣","один"],["2","two","2️⃣","два"],["3","three","3️⃣","три"],["4","four","4️⃣","четыре"],["5","five","5️⃣","пять"],["6","six","6️⃣","шесть"],["7","seven","7️⃣","семь"],["8","eight","8️⃣","восемь"],["9","nine","9️⃣","девять"],["10","ten","🔟","десять"]];
 
 /* ============ СОХРАНЕНИЕ ============ */
-const APP_VERSION="1.11.0", REPO="borizzzru-dot/english-kids-app";
+const APP_VERSION="1.12.0", REPO="borizzzru-dot/english-kids-app";
 let APP=false; // true, когда открыто из Windows-программы (EXE) — есть локальный сервер
-let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[],srs:{}};
+let store={stars:{},hw:{},rate:0.85,enVoice:"",ruVoice:"",ruOn:true,sfx:true,yaOn:false,yaVoice:"marina",enNeural:true,ruPraise:true,ruPack:"",noAnim:false,days:{},stk:[],srs:{},lessons:0};
 try{ const s=localStorage.getItem("ek_v2"); if(s) Object.assign(store,JSON.parse(s)); }catch(e){}
 let saveTimer=null;
 function applyAnim(){ document.body.classList.toggle("noanim",!!store.noAnim); }
@@ -788,6 +790,34 @@ function confetti(n=90){
   })();
 }
 // итоговый экран любой игры
+// ===== «Урок на 5 минут»: слова → слушание → игра → повторение, шаги идут подряд =====
+let LESSON=null;
+function nextTopic(){
+  for(const g of [2,3,4]) for(let i=0;i<DATA[g].length;i++) if((store.stars[DATA[g][i].id]||0)<3) return {g,i};
+  return {g:2,i:Math.floor(Math.random()*DATA[2].length)};
+}
+function startLesson(){
+  const {g,i}=nextTopic();
+  const games=[gBalloons,gHangman,gRace], game=games[(store.lessons||0)%games.length];
+  const steps=[{n:"Знакомимся со словами",f:()=>go(study,g,i,0)},{n:"Слушаем и выбираем",f:()=>go(quiz,g,i,"listen")},{n:"Играем",f:()=>go(game,g,i)}];
+  if(dueWords().length) steps.push({n:"Повторяем",f:()=>go(quiz,2,"srs","translate")});
+  LESSON={steps,k:0}; runLesson();
+}
+function runLesson(){ if(!LESSON) return; LESSON.steps[LESSON.k].f(); toast(`Шаг ${LESSON.k+1} из ${LESSON.steps.length}: ${LESSON.steps[LESSON.k].n}`); }
+function lessonNext(){
+  if(!LESSON) return;
+  if(++LESSON.k<LESSON.steps.length) return runLesson();
+  LESSON=null; store.lessons=(store.lessons||0)+1; save(); lessonDone();
+}
+function lessonDone(){
+  curScreen="lessondone"; sfx.win(); confetti(); const st=streakDays();
+  $app.innerHTML=`${header("Урок пройден",false)}<div class="result"><div class="owl happy">🦉</div><div class="stars pop">🎉</div>
+    <h2>Молодец!</h2><p style="font-size:19px">🔥 Серия: <b>${st}</b> ${st===1?"день":"дн."} · ⭐ ${totalStars()}</p>
+    <div class="row" style="margin-top:18px"><button class="btn primary" id="lagain">▶ Ещё урок</button><button class="btn" id="lhome">На главный</button></div></div>`;
+  document.getElementById("lagain").onclick=()=>{ nav.length=0; startLesson(); };
+  document.getElementById("lhome").onclick=()=>{ nav.length=0; home(); };
+  speak("Great job!").then(()=>ruSay("Урок пройден! Ты молодец!"));
+}
 function resultScreen({t,score,total,stars,again,title="Результат",extra=""}){
   giveStars(t,stars); sfx.win(); if(stars>=2) confetti();
   $app.innerHTML=`${header(title)}<div class="result">
@@ -795,20 +825,21 @@ function resultScreen({t,score,total,stars,again,title="Результат",extr
     <div class="stars pop">${"⭐".repeat(stars)||"💪"}</div>
     <h2>${stars===3?"Великолепно!":stars===2?"Отлично!":stars===1?"Хорошо!":"Попробуй ещё!"}</h2>
     <p style="font-size:20px">${score!=null?`Правильно: <b>${score}</b> из ${total}`:""}${extra}</p>
-    <div class="row" style="margin-top:18px"><button class="btn primary" id="again">↻ Ещё раз</button><button class="btn" id="menu">К теме</button></div></div>`;
+    <div class="row" style="margin-top:18px">${LESSON?`<button class="btn primary" id="lnext">Дальше ▶</button><button class="btn" id="again">↻ Ещё раз</button>`:`<button class="btn primary" id="again">↻ Ещё раз</button><button class="btn" id="menu">К теме</button>`}</div></div>`;
   bindBack();
   document.getElementById("again").onclick=again;
-  document.getElementById("menu").onclick=()=>back();
+  if(LESSON) document.getElementById("lnext").onclick=lessonNext; else document.getElementById("menu").onclick=()=>back();
   speak(stars>=2?"Great job!":"Try again!").then(()=>ruSay(stars>=2?"Ты молодец!":"Попробуй ещё раз!"));
 }
 const starsFor=(ok,total)=>{const p=ok/total;return p>=.9?3:p>=.6?2:p>0?1:0;};
 
 /* ============ ЭКРАНЫ ОБУЧЕНИЯ ============ */
 function home(){
-  curScreen="home"; stopSpeak(); runCleanups(); nav=[[home,[]]];
+  curScreen="home"; LESSON=null; stopSpeak(); runCleanups(); nav=[[home,[]]];
+  const nt=nextTopic(), ntt=DATA[nt.g][nt.i], dueN=dueWords().length;
   $app.innerHTML=`
   <div class="homewrap">${header("English Kids",false)}
-  <div class="main"><div class="hero"><div class="logo owl">🦉</div><h2>Привет! Hello!</h2><p>Выбери класс и учи английский</p></div>
+  <div class="main"><div class="hero"><div class="logo owl">🦉</div><h2>Привет! Hello!</h2><p>${dueN?`Пора повторить слова 🔁 (${dueN})`:`Дальше: ${ntt.emoji} ${ntt.title}`}</p><button class="btn primary lessonbtn" id="lesson">▶ Урок на 5 минут</button></div>
   <div class="grades">
     ${[2,3,4].map(g=>`<button class="grade g${g}" data-g="${g}"><span class="n">${g}</span><span class="t"><i>${g} </i>класс<small>${DATA[g].length} тем · ${DATA[g].reduce((a,t)=>a+t.words.length,0)} слов · 6 игр</small></span></button>`).join("")}
     <button class="grade ghw" id="hw"><span class="n">✍️</span><span class="t">Прописи<small>буквы, цифры и слова: пиши пальцем или мышкой</small></span></button>
@@ -816,6 +847,7 @@ function home(){
   ${hasTTS?"":'<div class="note">⚠️ В этом браузере нет озвучки. Используйте Google Chrome или Microsoft Edge.</div>'}
   <div class="bottomspace"></div>
   <div class="bottombar"><button class="btn" id="prg">🏅 Успехи${dueWords().length?` <span class="dueb">${dueWords().length}</span>`:""}</button><button class="btn" id="gear">⚙️ Настройки</button></div></div>`;
+  document.getElementById("lesson").onclick=startLesson;
   document.getElementById("prg").onclick=()=>go(progressScreen);
   document.getElementById("gear").onclick=()=>go(settings);
   document.getElementById("hw").onclick=()=>go(hwMenu);
@@ -953,7 +985,7 @@ function study(g,i,k){
   document.getElementById("wr").onclick=()=>go(writeScreen,{text:w.en,label:w.en,sub:w.ru,e:w.e,say:()=>speak(w.en),next:null});
   document.getElementById("prev").onclick=()=>{ if(k>0){nav.pop();go(study,g,i,k-1);} };
   document.getElementById("next").onclick=()=>{
-    if(k<t.words.length-1){ nav.pop(); go(study,g,i,k+1); } else { back(); }
+    if(k<t.words.length-1){ nav.pop(); go(study,g,i,k+1); } else if(LESSON){ lessonNext(); } else { back(); }
   };
   later(()=>speak(w.en).then(()=>ruSay(w.ru)),250);
 }
